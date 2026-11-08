@@ -100,7 +100,7 @@ flowchart LR
 ## Project Structure
 
 ```text
-PC Authenticator/
+Authenticator For Pc/
 ├── .gitignore                                              # Ignored build artifacts, virtualenvs, and local databases
 ├── README.md                                               # Project documentation and architectural reference
 ├── .pmgr/                                                  # Build and bundling toolchain (Bun / Vite / esbuild)
