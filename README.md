@@ -95,6 +95,12 @@ flowchart LR
 - **`vaults`**: `session_id (PK, FK -> sessions.id ON DELETE CASCADE)`, `payload (TEXT)`, `updated_at (TIMESTAMP)`
 - **`rate_limit_events`**: `id (PK)`, `ip (TEXT)`, `endpoint (TEXT)`, `created_at (INTEGER)`
 
+### Rate limiting behind a reverse proxy
+
+Rate limiting uses the connection's IP and ignores `X-Forwarded-For` by default. If the backend runs behind a proxy, set `TRUSTED_PROXY_IPS` to a comma-separated list of the exact proxy IP addresses that connect to it (for example, `127.0.0.1` for a local proxy). The proxy must append the actual client IP or replace incoming forwarded headers. The backend walks the forwarded chain from right to left and stops at the first untrusted address, so a client cannot evade its quota by adding a fake prefix.
+
+Without this setting, users connecting through the same proxy share that proxy's rate-limit quota. Do not list client addresses as trusted proxies. Deploy the updated backend and restart it for this fix and configuration to take effect.
+
 ---
 
 ## Project Structure

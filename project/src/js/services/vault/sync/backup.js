@@ -8,9 +8,10 @@ import { vaultStorageReadySet } from "@/js/services/vault/storage/ready.js";
 async function vaultStorageSyncBackup(authNumber) {
   try {
     const merged = vaultRecordSanitizeList(await vaultStorageMergedGet());
-    const encryptedPayload = cryptoActionEncrypt(merged, authNumber);
-    await remoteActionBackup(authNumber, encryptedPayload);
     await vaultStorageReadySet(merged);
+    const encryptedPayload = cryptoActionEncrypt(merged, authNumber);
+    const response = await remoteActionBackup(authNumber, encryptedPayload);
+    return response != null;
   } catch {
     return null;
   }

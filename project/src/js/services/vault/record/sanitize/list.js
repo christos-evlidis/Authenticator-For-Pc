@@ -4,6 +4,13 @@ function vaultRecordSanitizeList(value) {
     if (value == null) {
       return [];
     }
+    if (typeof value === "string") {
+      try {
+        value = JSON.parse(value);
+      } catch {
+        return [];
+      }
+    }
     if (Array.isArray(value)) {
       return value;
     }

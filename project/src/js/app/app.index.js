@@ -1,19 +1,37 @@
+import { connectionIsUnavailable } from "@/js/services/connection.js";
+import { connectionProbe, connectionWatch } from "@/js/services/connection-watch.js";
 import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
 import { accountApiVerify, accountStorageClear, accountStorageGet } from "@/js/services/account/account.index.js";
 import { appStateSet } from "@/js/app/app.state.js";
+import {
+  ERROR_OVERLAY_INVALID_QR_MESSAGE,
+} from "@/js/const/const.overlays.js";
 import { sectionsInit } from "@/js/sections/sections.index.js";
+import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { scanPendingClear, scanPendingGet } from "@/js/services/scan/scan.index.js";
 import { vaultActionAddQr } from "@/js/services/vault/action/add/qr.js";
+import { vaultActionSync } from "@/js/services/vault/action/sync.js";
 
 import { qrMenuClose, qrMenuMountOpen } from "@/js/sections/qr-menu/qr-menu.index.js";
-import { codesActionAdd } from "@/js/sections/codes/codes.index.js";
+import { codesActionAdd, codesRender } from "@/js/sections/codes/codes.index.js";
 
 /** Bootstraps the application: restores auth, applies shell state, and initializes sections. */
 async function appInit() {
   const authKey = await accountStorageGet();
+  connectionWatch(async (verified, currentKey) => {
+    if (verified === false) {
+      await accountStorageClear();
+      appStateSet({ authState: false, authKey: null });
+    } else if (currentKey) {
+      await vaultActionSync();
+      await codesRender();
+    }
+  });
+
   if (!authKey) {
     appStateSet({ authState: false, authKey: null });
+    await connectionProbe();
   } else {
     const verifyAuth = await accountApiVerify(authKey);
 
@@ -23,7 +41,7 @@ async function appInit() {
       await accountStorageClear();
       appStateSet({ authState: false, authKey: null });
     } else if (verifyAuth === null) {
-      appStateSet({ authState: false, authKey });
+      appStateSet({ authState: true, authKey });
     }
   }
 
@@ -60,9 +78,14 @@ async function appInit() {
     const added = await vaultActionAddQr(pendingScan.uri);
     if (added) {
       await codesActionAdd(added);
+    } else if (!connectionIsUnavailable()) {
+      errorOverlayShow(ERROR_OVERLAY_INVALID_QR_MESSAGE);
     }
   } else if (pendingScan && pendingScan.status === "error") {
     console.warn("[qr-scan] Scan error:", pendingScan.message);
+    if (!connectionIsUnavailable()) {
+      errorOverlayShow(pendingScan.message || ERROR_OVERLAY_INVALID_QR_MESSAGE);
+    }
   }
 }
 

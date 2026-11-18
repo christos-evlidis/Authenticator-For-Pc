@@ -7,3 +7,5 @@ venv/
 *.db
 *.sqlite
 *.sqlite3
+MIGRATION_CLEANUP.txt
+.nix

@@ -6,6 +6,9 @@ import { vaultRecordSanitizeSecret } from "@/js/services/vault/record/sanitize/s
 function otpActionGenerate(secret, options) {
   try {
     const sanitized = vaultRecordSanitizeSecret(secret);
+    if (!sanitized) {
+      return null;
+    }
     const counterValue = otpUtilCounter(options);
     const hmacFn = {
       SHA1: CryptoJS.HmacSHA1,

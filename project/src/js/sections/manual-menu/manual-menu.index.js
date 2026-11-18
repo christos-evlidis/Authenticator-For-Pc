@@ -1,3 +1,4 @@
+import { connectionIsUnavailable } from "@/js/services/connection.js";
 import {
   MANUAL_MENU_ACTIVE_CLASS,
   MANUAL_MENU_BACKDROP_SELECTOR,
@@ -12,9 +13,12 @@ import {
   MANUAL_MENU_PANEL_OPEN_CLASS,
   MANUAL_MENU_ROOT_SELECTOR,
 } from "@/js/const/const.manual-menu.js";
+import { ERROR_OVERLAY_INVALID_SECRET_MESSAGE } from "@/js/const/const.overlays.js";
 import { manualMenuClose, manualMenuOpen } from "@/js/sections/manual-menu/manual-menu.animations.js";
 import { codesActionAdd } from "@/js/sections/codes/codes.index.js";
+import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { vaultActionAddManual } from "@/js/services/vault/action/add/manual.js";
+import { vaultRecordSanitizeSecret } from "@/js/services/vault/record/sanitize/secret.js";
 
 
 /** Initializes manual menu section behavior. */
@@ -89,6 +93,11 @@ function manualMenuInit() {
 
 
 
+    if (!vaultRecordSanitizeSecret(snapshot.secret)) {
+      errorOverlayShow(ERROR_OVERLAY_INVALID_SECRET_MESSAGE);
+      return;
+    }
+
     const submitBtn = form.querySelector(".app-manual-menu__submit");
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -109,6 +118,8 @@ function manualMenuInit() {
 
         await manualMenuClose();
         await codesActionAdd(added);
+      } else if (!connectionIsUnavailable()) {
+        errorOverlayShow(ERROR_OVERLAY_INVALID_SECRET_MESSAGE);
       }
     } catch (err) {
       console.error("Failed to add manual account:", err);

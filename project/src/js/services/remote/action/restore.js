@@ -1,9 +1,10 @@
+import { connectionFetch } from "@/js/services/connection.js";
 import { AUTH_API_BASE_URL } from "@/js/const/const.auth.js";
 
 /** Fetches vault backup from the remote restore API. */
 async function remoteActionRestore(authNumber) {
   try {
-    const response = await fetch(`${AUTH_API_BASE_URL}/vault`, {
+    const response = await connectionFetch(`${AUTH_API_BASE_URL}/vault`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${authNumber}`,

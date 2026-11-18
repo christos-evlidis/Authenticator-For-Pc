@@ -1,3 +1,4 @@
+import { connectionFetch } from "@/js/services/connection.js";
 import { AUTH_API_BASE_URL, AUTH_NUMBER_LENGTH } from "@/js/const/const.auth.js";
 
 /**
@@ -15,7 +16,7 @@ async function accountApiVerify(authNumber) {
   }
 
   try {
-    const response = await fetch(
+    const response = await connectionFetch(
       `${AUTH_API_BASE_URL}/auth/sessions?auth_key=${encodeURIComponent(authNumber)}`,
       { method: "GET" },
     );

@@ -79,8 +79,7 @@
     min-width: 0;
     min-height: 0;
     flex: 0 0 auto;
-    max-height: 44px;
-    overflow: hidden;
+    overflow: visible;
     margin: 0;
 }
 
@@ -99,7 +98,8 @@
 .app-body__view--codes-yes .app-body__content .account-name {
     font-weight: 600;
     font-size: var(--codes-card-name-size);
-    line-height: 1.15;
+    line-height: 1.25;
+    flex-shrink: 0;
     color: var(--color-text-primary);
     display: block;
     width: 100%;
@@ -110,7 +110,8 @@
 
 .app-body__view--codes-yes .app-body__content .account-email {
     font-size: var(--codes-card-email-size);
-    line-height: 1.15;
+    line-height: 1.4;
+    flex-shrink: 0;
     color: var(--color-text-secondary);
     display: block;
     width: 100%;
@@ -267,7 +268,7 @@
 }
 
 .app-body__view--codes-yes .app-body__content .account-email[contenteditable="true"] {
-    line-height: 1.15;
+    line-height: 1.5;
 }
 
 .app-body__view--codes-yes .app-body__content .account-name[contenteditable="true"]:focus,
@@ -326,6 +327,8 @@
     font-weight: bold;
     letter-spacing: var(--codes-card-code-letter-spacing);
     color: var(--color-brand);
+    cursor: pointer;
+    user-select: none;
 }
 
 .app-body__view--codes-yes .app-body__content .account-hotp-counter {

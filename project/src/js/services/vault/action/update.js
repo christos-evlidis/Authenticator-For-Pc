@@ -4,7 +4,7 @@ import { vaultStorageSyncBackup } from "@/js/services/vault/sync/backup.js";
 import { vaultStorageSyncRestore } from "@/js/services/vault/sync/restore.js";
 import { vaultRecordSanitizeList } from "@/js/services/vault/record/sanitize/list.js";
 import { vaultStorageMergedClear, vaultStorageMergedSet } from "@/js/services/vault/storage/merged.js";
-import { vaultStoragePendingClear } from "@/js/services/vault/storage/pending.js";
+import { vaultStoragePendingClear, vaultStoragePendingGet, vaultStoragePendingSet } from "@/js/services/vault/storage/pending.js";
 import { vaultStorageReadyGet } from "@/js/services/vault/storage/ready.js";
 import { vaultStorageRestoredClear, vaultStorageRestoredGet } from "@/js/services/vault/storage/restored.js";
 
@@ -40,10 +40,17 @@ async function vaultActionUpdate(accountId, patch) {
     }
 
     await vaultStorageMergedSet(accounts);
-    await vaultStorageSyncBackup(authNumber);
+    const backedUp = await vaultStorageSyncBackup(authNumber);
     await vaultStorageRestoredClear();
     await vaultStorageMergedClear();
-    await vaultStoragePendingClear();
+    if (backedUp) {
+      await vaultStoragePendingClear();
+    } else if (account) {
+      const pending = vaultRecordSanitizeList(await vaultStoragePendingGet());
+      const nextPending = pending.filter((entry) => String(entry.id) !== updateId);
+      nextPending.push(account);
+      await vaultStoragePendingSet(nextPending);
+    }
     return vaultActionSync();
   } catch {
     return null;

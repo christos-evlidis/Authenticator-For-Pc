@@ -1,14 +1,9 @@
 import { accountStorageGet } from "@/js/services/account/storage/get.js";
-import { vaultStorageSyncBackup } from "@/js/services/vault/sync/backup.js";
-import { vaultStorageSyncMerge } from "@/js/services/vault/sync/merge.js";
-import { vaultStorageSyncRestore } from "@/js/services/vault/sync/restore.js";
 import { vaultParseQr } from "@/js/services/vault/parse/qr.js";
 import { vaultRecordBuildAccount } from "@/js/services/vault/record/build/account.js";
-import { vaultStorageMergedClear } from "@/js/services/vault/storage/merged.js";
-import { vaultStoragePendingAppend, vaultStoragePendingClear } from "@/js/services/vault/storage/pending.js";
-import { vaultStorageRestoredClear } from "@/js/services/vault/storage/restored.js";
+import { vaultActionAddCommit } from "@/js/services/vault/action/add/commit.js";
 
-/** Adds an account from a QR otpauth URI through merge and backup. */
+/** Adds an account only after the server accepts the updated vault. */
 async function vaultActionAddQr(otpauthUri) {
   try {
     const authNumber = await accountStorageGet();
@@ -16,21 +11,8 @@ async function vaultActionAddQr(otpauthUri) {
       return null;
     }
     const parsed = vaultParseQr(otpauthUri);
-    if (!parsed) {
-      return null;
-    }
-    const account = vaultRecordBuildAccount(parsed);
-    if (!account) {
-      return null;
-    }
-    await vaultStoragePendingAppend(account);
-    await vaultStorageSyncRestore(authNumber);
-    await vaultStorageSyncMerge();
-    await vaultStorageSyncBackup(authNumber);
-    await vaultStorageRestoredClear();
-    await vaultStoragePendingClear();
-    await vaultStorageMergedClear();
-    return account;
+    const account = parsed && vaultRecordBuildAccount(parsed);
+    return account ? await vaultActionAddCommit(account, authNumber) : null;
   } catch {
     return null;
   }

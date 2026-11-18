@@ -1,17 +1,32 @@
 import { vaultRecordSanitizeName } from "@/js/services/vault/record/sanitize/name.js";
 import { vaultRecordSanitizeSecret } from "@/js/services/vault/record/sanitize/secret.js";
-import { DATA_HOTP_COUNTER_DEFAULT, DATA_OTP_ALGORITHM_DEFAULT, DATA_OTP_DIGITS, DATA_OTP_PERIOD, DATA_OTP_TYPE_HOTP } from "@/js/const/const.otp.js";
+import { DATA_HOTP_COUNTER_DEFAULT, DATA_OTP_ALGORITHM_DEFAULT, DATA_OTP_DIGITS, DATA_OTP_PERIOD, DATA_OTP_TYPE_HOTP, DATA_OTP_TYPE_TOTP } from "@/js/const/const.otp.js";
 
 /** Parses an otpauth URI into a normalized account object. */
 function vaultParseQr(uri) {
   try {
-    let raw = String(uri).trim();
-    if (raw.toLowerCase().startsWith("apple-otpauth://")) {
+    let raw = String(uri ?? "").trim();
+    if (!raw) {
+      return null;
+    }
+    const lowerRaw = raw.toLowerCase();
+    if (lowerRaw.startsWith("apple-otpauth://")) {
       raw = `otpauth://${raw.slice("apple-otpauth://".length)}`;
+    } else if (!lowerRaw.startsWith("otpauth://")) {
+      return null;
     }
     const url = new URL(raw);
+    if (url.protocol.toLowerCase() !== "otpauth:") {
+      return null;
+    }
     const type = url.hostname.toLowerCase();
+    if (type !== DATA_OTP_TYPE_TOTP && type !== DATA_OTP_TYPE_HOTP) {
+      return null;
+    }
     const secret = vaultRecordSanitizeSecret(url.searchParams.get("secret"));
+    if (!secret) {
+      return null;
+    }
     const digitsParam = url.searchParams.get("digits");
     const digits = digitsParam ? Number.parseInt(digitsParam, 10) : DATA_OTP_DIGITS;
     const algorithmParam = url.searchParams.get("algorithm");

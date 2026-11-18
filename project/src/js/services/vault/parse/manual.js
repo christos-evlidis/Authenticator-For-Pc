@@ -7,6 +7,9 @@ function vaultParseManual({ name, secret, email, type }) {
   try {
     const sanitizedName = vaultRecordBuildIssuer(name);
     const sanitizedSecret = vaultRecordSanitizeSecret(secret);
+    if (!sanitizedName || !sanitizedSecret) {
+      return null;
+    }
     const otpType =
       type === DATA_OTP_TYPE_HOTP ? DATA_OTP_TYPE_HOTP : DATA_OTP_TYPE_TOTP;
     const otpOptions = {

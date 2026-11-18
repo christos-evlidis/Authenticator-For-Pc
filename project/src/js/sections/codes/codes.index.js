@@ -32,6 +32,7 @@ import { otpActionGenerate } from "@/js/services/otp/action/generate.js";
 
 import { otpTypeHotp } from "@/js/services/otp/type/hotp.js";
 import { otpUtilOptions } from "@/js/services/otp/util/options.js";
+import { copyOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { vaultActionDelete } from "@/js/services/vault/action/delete.js";
 import { vaultActionUpdate } from "@/js/services/vault/action/update.js";
 import { vaultActionSync } from "@/js/services/vault/action/sync.js";
@@ -39,6 +40,7 @@ import { vaultStorageReadyGet } from "@/js/services/vault/storage/ready.js";
 import { vaultRecordSanitizeList } from "@/js/services/vault/record/sanitize/list.js";
 import {
   SEARCH_HIDDEN_CLASS,
+  SEARCH_INPUT_SELECTOR,
   SEARCH_ROOT_SELECTOR,
 } from "@/js/const/const.search-bar.js";
 import {
@@ -50,6 +52,111 @@ import {
 
 let isWheelScrolling = false;
 let wheelScrollTimeout = null;
+let totpRefreshInterval = null;
+const renderedAccountsById = new Map();
+
+/**
+ * Refreshes all visible TOTP code cards in the DOM.
+ */
+function codesRefreshTotp() {
+  const container = document.querySelector(CODES_CONTAINER_SELECTOR);
+  if (!container) {
+    return;
+  }
+
+  const cards = container.querySelectorAll(CODES_CARD_SELECTOR);
+  cards.forEach((card) => {
+    const accountId = card.dataset.accountId || card.dataset.id;
+    if (!accountId) {
+      return;
+    }
+    const account = renderedAccountsById.get(String(accountId));
+    if (!account || otpTypeHotp(account)) {
+      return;
+    }
+    const otpEl = card.querySelector(CODES_OTP_CODE_SELECTOR);
+    if (!otpEl) {
+      return;
+    }
+    const options = otpUtilOptions(account);
+    const code = options ? otpActionGenerate(account.secret, options) : null;
+    const nextText = code ?? "------";
+    if (otpEl.textContent !== nextText) {
+      otpEl.textContent = nextText;
+    }
+  });
+}
+
+/**
+ * Filters displayed account cards by account name.
+ */
+function codesFilter(query = "") {
+  const container = document.querySelector(CODES_CONTAINER_SELECTOR);
+  if (!container) {
+    return;
+  }
+
+  const normalizedQuery = String(query ?? "").trim().toLowerCase();
+  const cards = container.querySelectorAll(CODES_CARD_SELECTOR);
+
+  cards.forEach((card) => {
+    if (
+      card.classList.contains("account-block--manual-add-spacer") ||
+      card.classList.contains("account-block--exit-spacer")
+    ) {
+      return;
+    }
+
+    const nameEl = card.querySelector(CODES_NAME_SELECTOR);
+    const nameText = (nameEl?.textContent ?? "").trim().toLowerCase();
+    const matches = !normalizedQuery || nameText.includes(normalizedQuery);
+    card.classList.toggle("is-filtered-out", !matches);
+  });
+}
+
+/**
+ * Handles clicking on an OTP code: advances HOTP counter if applicable, copies the code, and shows the copy overlay.
+ */
+async function codesHandleOtpClick(account, card) {
+  if (card.classList.contains("editing")) {
+    return;
+  }
+
+  const otpEl = card.querySelector(CODES_OTP_CODE_SELECTOR);
+  const counterEl = card.querySelector(CODES_HOTP_COUNTER_SELECTOR);
+
+  if (otpTypeHotp(account)) {
+    const nextCounter = Number(account.counter ?? 0) + 1;
+    account.counter = nextCounter;
+    if (counterEl) {
+      counterEl.textContent = String(nextCounter);
+    }
+    if (otpEl) {
+      const options = otpUtilOptions(account);
+      const nextCode = options ? otpActionGenerate(account.secret, options) : null;
+      otpEl.textContent = nextCode ?? "------";
+    }
+  }
+
+  const codeText = (otpEl?.textContent ?? "").trim();
+
+  if (codeText && codeText !== "------") {
+    try {
+      await navigator.clipboard.writeText(codeText);
+    } catch (error) {
+      console.warn("Clipboard write failed:", error);
+    }
+    copyOverlayShow("Successfully Copied");
+  }
+
+  if (otpTypeHotp(account)) {
+    try {
+      await vaultActionUpdate(account.id, { counter: account.counter });
+    } catch (error) {
+      console.error("Failed to advance HOTP counter:", error);
+    }
+  }
+}
 
 /**
  * Creates an individual code card element populated with account data.
@@ -64,6 +171,7 @@ function codesCreateCard(account, template) {
   card.dataset.id = account.id ?? "";
 
   card.dataset.accountId = String(account.id);
+  renderedAccountsById.set(String(account.id), account);
   const nameEl = card.querySelector(CODES_NAME_SELECTOR);
   if (nameEl) {
     nameEl.textContent = account.name ?? "";
@@ -85,6 +193,10 @@ function codesCreateCard(account, template) {
     const options = otpUtilOptions(account);
     const code = options ? otpActionGenerate(account.secret, options) : null;
     otpEl.textContent = code ?? "------";
+    otpEl.addEventListener("click", (event) => {
+      event.stopPropagation();
+      void codesHandleOtpClick(account, card);
+    });
   }
 
   const counterEl = card.querySelector(CODES_HOTP_COUNTER_SELECTOR);
@@ -219,6 +331,11 @@ function codesHandleEdit(account, card) {
 
     finish();
 
+    const searchInput = document.querySelector(SEARCH_INPUT_SELECTOR);
+    if (searchInput && searchInput.value) {
+      codesFilter(searchInput.value);
+    }
+
     try {
       await vaultActionUpdate(account.id, {
         name: account.name,
@@ -277,6 +394,13 @@ async function codesHandleDelete(account, card) {
 
     // 1. Delete from storage and cloud via vaultActionDelete
     const remainingAccounts = await vaultActionDelete(account.id);
+    if (!Array.isArray(remainingAccounts)) {
+      if (deleteBtn) {
+        deleteBtn.disabled = false;
+      }
+      return;
+    }
+    renderedAccountsById.delete(String(account.id));
 
     // 2. Play particle poof scatter & card collapse animation
     await codesAnimationDelete(card);
@@ -329,6 +453,7 @@ function codesRenderList(accounts) {
   }
 
   container.innerHTML = "";
+  renderedAccountsById.clear();
 
   if (!accounts || accounts.length === 0) {
     codesYesView?.classList.add(BODY_HIDDEN_CLASS);
@@ -349,6 +474,11 @@ function codesRenderList(accounts) {
       container.appendChild(card);
     }
   });
+
+  const searchInput = document.querySelector(SEARCH_INPUT_SELECTOR);
+  if (searchInput && searchInput.value) {
+    codesFilter(searchInput.value);
+  }
 
   codesNoView?.classList.add(BODY_HIDDEN_CLASS);
   codesYesView?.classList.remove(BODY_HIDDEN_CLASS);
@@ -426,6 +556,10 @@ function codesInit() {
     );
   }
 
+  if (!totpRefreshInterval) {
+    totpRefreshInterval = setInterval(codesRefreshTotp, 1000);
+  }
+
   void codesRender();
   appStateSubscribe(codesRender);
 }
@@ -479,6 +613,15 @@ async function codesActionAdd(account) {
     return;
   }
 
+  const searchInput = document.querySelector(SEARCH_INPUT_SELECTOR);
+  if (searchInput && searchInput.value) {
+    const normalizedQuery = searchInput.value.trim().toLowerCase();
+    const nameText = (account.name ?? "").trim().toLowerCase();
+    if (normalizedQuery && !nameText.includes(normalizedQuery)) {
+      card.classList.add("is-filtered-out");
+    }
+  }
+
   container.scrollTop = 0;
 
   if (existingCards.length) {
@@ -503,6 +646,6 @@ async function codesActionAdd(account) {
 
 
 
-export { codesInit, codesRender, codesAnimationDelete, codesAnimationAddSpacerExpand, codesAnimationAddSlide, codesActionAdd };
+export { codesInit, codesRender, codesFilter, codesAnimationDelete, codesAnimationAddSpacerExpand, codesAnimationAddSlide, codesActionAdd };
 
 
