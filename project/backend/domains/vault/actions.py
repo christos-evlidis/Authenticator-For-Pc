@@ -41,3 +41,14 @@ def store_vault(auth_hash, payload):
     conn.commit()
     conn.close()
     return {"updated_at": updated["updated_at"]}
+
+def delete_vault(auth_hash):
+    conn = get_connection()
+    row = conn.execute("SELECT id FROM sessions WHERE auth_hash = ?", (auth_hash,)).fetchone()
+    if not row:
+        conn.close()
+        return False
+    conn.execute("DELETE FROM vaults WHERE session_id = ?", (row["id"],))
+    conn.commit()
+    conn.close()
+    return True

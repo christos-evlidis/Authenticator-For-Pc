@@ -1,9 +1,28 @@
 import time
+from ipaddress import ip_address
 
 from flask import request
-from config import RATE_LIMIT_AMOUNT, RATE_LIMIT_WINDOW
+from config import RATE_LIMIT_AMOUNT, RATE_LIMIT_WINDOW, TRUSTED_PROXY_IPS
 from utils.db import get_connection
 from utils.responses import fail
+
+
+def client_ip():
+    peer = request.remote_addr or "unknown"
+    try:
+        trusted = {ip_address(value) for value in TRUSTED_PROXY_IPS}
+        address = ip_address(peer)
+        if address not in trusted:
+            return str(address)
+        # Walk from the actual connection towards the client. Ignore spoofable
+        # left-hand entries once we reach the first untrusted address.
+        for value in reversed(request.headers.get("X-Forwarded-For", "").split(",")):
+            if address not in trusted:
+                break
+            address = ip_address(value.strip())
+        return str(address)
+    except ValueError:
+        return peer
 
 
 def register_limits(app):
@@ -13,11 +32,7 @@ def register_limits(app):
             return None
         if not request.path.startswith("/v1/"):
             return None
-        forwarded = request.headers.get("X-Forwarded-For", "")
-        if forwarded:
-            ip = forwarded.split(",")[0].strip()
-        else:
-            ip = request.remote_addr or "unknown"
+        ip = client_ip()
         endpoint = request.path
         now = int(time.time())
         window_start = now - RATE_LIMIT_WINDOW
@@ -32,9 +47,9 @@ def register_limits(app):
         if count >= RATE_LIMIT_AMOUNT:
             retry_after = max(1, (oldest + RATE_LIMIT_WINDOW) - now) if oldest else RATE_LIMIT_WINDOW
             conn.close()
-            response, _ = fail("RATE_LIMITED", "Too many requests. Try again later.", 429)
+            response, status = fail("RATE_LIMITED", "Too many requests. Try again later.", 429)
             response.headers["Retry-After"] = str(retry_after)
-            return response
+            return response, status
         conn.execute(
             "INSERT INTO rate_limit_events (ip, endpoint, created_at) VALUES (?, ?, ?)",
             (ip, endpoint, now),
