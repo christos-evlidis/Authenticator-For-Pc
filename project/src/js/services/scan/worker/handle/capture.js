@@ -3,10 +3,14 @@ import { workerTabResolve } from "../tab/resolve.js";
 
 import { START_FAILED_ERROR } from "../../../../const/const.scan.js";
 
-/** Captures a screenshot of the resolved scan target tab. */
-async function workerHandleCapture() {
+/** Captures a screenshot of the sender tab (or resolved scan target tab). */
+async function workerHandleCapture(senderTab = null) {
   try {
-    const { tab, error } = await workerTabResolve();
+    let tab = senderTab;
+    let error = null;
+    if (!tab || tab.windowId == null) {
+      ({ tab, error } = await workerTabResolve());
+    }
 
     if (!tab) {
       return { success: false, error };

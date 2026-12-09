@@ -580,7 +580,8 @@ async function codesActionAdd(account) {
 
   // Deduplicate: if the card is already in the DOM, do not add it again
   const accountId = String(account.id);
-  const existingCard = container.querySelector(`[data-account-id="${accountId}"], [data-id="${accountId}"]`);
+  const escapedId = typeof CSS?.escape === "function" ? CSS.escape(accountId) : accountId.replace(/"/g, '\\"');
+  const existingCard = container.querySelector(`[data-account-id="${escapedId}"], [data-id="${escapedId}"]`);
   if (existingCard) {
     return;
   }

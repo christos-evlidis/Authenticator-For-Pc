@@ -7,20 +7,29 @@ import { messageContent } from "../../message/message.index.js";
 /** Aborts an in-progress scan and clears pending storage. */
 async function workerHandleAbort(options = {}) {
   try {
-    const { removeTabOverlay = false, broadcast = false } = options;
+    const { removeTabOverlay = false, broadcast = false, tabId = null } = options;
 
     if (removeTabOverlay) {
-      const { tab } = await workerTabResolve();
+      let targetTabId = tabId;
+      if (targetTabId == null) {
+        const stored = await chrome.storage?.session?.get?.("activeScanTabId").catch(() => ({}));
+        targetTabId = stored?.activeScanTabId ?? null;
+      }
+      if (targetTabId == null) {
+        const { tab } = await workerTabResolve();
+        targetTabId = tab?.id ?? null;
+      }
 
-      if (tab) {
-        await messageContent(tab.id, MESSAGES.CANCEL_OVERLAY);
+      if (targetTabId != null) {
+        await messageContent(targetTabId, MESSAGES.CANCEL_OVERLAY);
       }
     }
 
+    await chrome.storage?.session?.remove?.("activeScanTabId").catch(() => {});
     await workerStoragePendingClear();
 
     if (broadcast) {
-      chrome.runtime.sendMessage({ action: MESSAGES.CANCELLED_EVENT });
+      chrome.runtime.sendMessage({ action: MESSAGES.CANCELLED_EVENT }).catch(() => {});
     }
 
     return { success: true };

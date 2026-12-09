@@ -1,3 +1,4 @@
+import logging
 import time
 from ipaddress import ip_address
 
@@ -33,27 +34,40 @@ def register_limits(app):
         if not request.path.startswith("/v1/"):
             return None
         ip = client_ip()
-        endpoint = request.path
+        endpoint = f"{request.method}:{request.url_rule.rule}" if request.url_rule else "404"
         now = int(time.time())
         window_start = now - RATE_LIMIT_WINDOW
-        conn = get_connection()
-        conn.execute("DELETE FROM rate_limit_events WHERE created_at < ?", (window_start,))
-        row = conn.execute(
-            "SELECT COUNT(*), MIN(created_at) FROM rate_limit_events WHERE ip = ? AND endpoint = ? AND created_at >= ?",
-            (ip, endpoint, window_start),
-        ).fetchone()
-        count = row[0]
-        oldest = row[1]
-        if count >= RATE_LIMIT_AMOUNT:
-            retry_after = max(1, (oldest + RATE_LIMIT_WINDOW) - now) if oldest else RATE_LIMIT_WINDOW
-            conn.close()
-            response, status = fail("RATE_LIMITED", "Too many requests. Try again later.", 429)
-            response.headers["Retry-After"] = str(retry_after)
-            return response, status
-        conn.execute(
-            "INSERT INTO rate_limit_events (ip, endpoint, created_at) VALUES (?, ?, ?)",
-            (ip, endpoint, now),
-        )
-        conn.commit()
-        conn.close()
-        return None
+        conn = None
+        try:
+            conn = get_connection()
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("DELETE FROM rate_limit_events WHERE created_at < ?", (window_start,))
+            row = conn.execute(
+                "SELECT COUNT(*), MIN(created_at) FROM rate_limit_events WHERE ip = ? AND endpoint = ? AND created_at >= ?",
+                (ip, endpoint, window_start),
+            ).fetchone()
+            count = row[0]
+            oldest = row[1]
+            if count >= RATE_LIMIT_AMOUNT:
+                conn.commit()
+                retry_after = max(1, (oldest + RATE_LIMIT_WINDOW) - now) if oldest else RATE_LIMIT_WINDOW
+                response, status = fail("RATE_LIMITED", "Too many requests. Try again later.", 429)
+                response.headers["Retry-After"] = str(retry_after)
+                return response, status
+            conn.execute(
+                "INSERT INTO rate_limit_events (ip, endpoint, created_at) VALUES (?, ?, ?)",
+                (ip, endpoint, now),
+            )
+            conn.commit()
+            return None
+        except Exception:
+            if conn is not None:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+            logging.exception("[enforce_rate_limit] Error:")
+            return fail("INTERNAL_ERROR", "Internal server error", 500)
+        finally:
+            if conn is not None:
+                conn.close()

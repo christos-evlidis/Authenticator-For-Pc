@@ -1,7 +1,7 @@
 import logging
+import re
 
 from flask import request
-from domains.auth.actions import verify_session
 from domains.vault.actions import fetch_vault, store_vault
 from utils.auth import verify_auth_key
 from utils.responses import fail, ok
@@ -16,9 +16,10 @@ def register_vault(app):
             if error:
                 code, message, status = error
                 return fail(code, message, status)
-            if not verify_session(auth_hash):
+            data = fetch_vault(auth_hash)
+            if data is None:
                 return fail("AUTH_KEY_INVALID", "Auth key is invalid or not found.", 401)
-            return ok(fetch_vault(auth_hash))
+            return ok(data)
         except Exception:
             logging.exception("[vault_fetch] Error:")
             return fail("INTERNAL_ERROR", "Internal server error", 500)
@@ -30,22 +31,23 @@ def register_vault(app):
             if error:
                 code, message, status = error
                 return fail(code, message, status)
-            if not verify_session(auth_hash):
-                return fail("AUTH_KEY_INVALID", "Auth key is invalid or not found.", 401)
             body = request.get_json(silent=True)
             if not isinstance(body, dict):
                 return fail("PAYLOAD_INVALID", "Vault payload is invalid.", 400)
             payload = body.get("payload")
             if not vault_payload_check(payload):
                 return fail("PAYLOAD_INVALID", "Vault payload is invalid.", 400)
-            if request.headers.get("If-Match") is None:
+            raw_match = request.headers.get("If-Match")
+            if raw_match is None:
                 return fail("REVISION_REQUIRED", "If-Match vault revision is required.", 428)
-            try:
-                expected_revision = int(request.headers["If-Match"].strip().strip('"'))
-                if expected_revision < 0:
-                    raise ValueError
-            except (TypeError, ValueError):
+            normalized_match = raw_match.strip()
+            if normalized_match.startswith(("W/", "w/")):
+                normalized_match = normalized_match[2:].strip()
+            if len(normalized_match) >= 2 and normalized_match[0] == '"' and normalized_match[-1] == '"':
+                normalized_match = normalized_match[1:-1].strip()
+            if not re.fullmatch(r"\d+", normalized_match):
                 return fail("REVISION_INVALID", "Vault revision is invalid.", 400)
+            expected_revision = int(normalized_match)
             data = store_vault(auth_hash, payload, expected_revision)
             if not data:
                 return fail("AUTH_KEY_INVALID", "Auth key is invalid or not found.", 401)

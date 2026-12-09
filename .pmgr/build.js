@@ -147,29 +147,38 @@ export async function watch() {
     if (!filename) return;
     const fullSrc = path.join(srcDir, filename);
 
-    if (fs.existsSync(fullSrc)) {
-      const stat = fs.statSync(fullSrc);
-      if (!stat.isDirectory()) {
-        try {
+    try {
+      if (fs.existsSync(fullSrc)) {
+        const stat = fs.statSync(fullSrc);
+        if (!stat.isDirectory()) {
           processFile(fullSrc);
           console.log(`[builder] Updated: ${filename}`);
-        } catch (err) {
-          console.error(`[builder] Error processing ${filename}:`, err);
+        }
+      } else {
+        // Deleted
+        const fullDist = path.join(distDir, filename);
+        if (fs.existsSync(fullDist)) {
+          fs.rmSync(fullDist, { force: true, recursive: true });
+          console.log(`[builder] Removed: ${filename}`);
         }
       }
-    } else {
-      // Deleted
-      const fullDist = path.join(distDir, filename);
-      if (fs.existsSync(fullDist)) {
-        fs.rmSync(fullDist, { force: true, recursive: true });
-        console.log(`[builder] Removed: ${filename}`);
-      }
+    } catch (err) {
+      console.error(`[builder] Error processing ${filename}:`, err);
     }
   });
 }
 
 // If executed directly: bun build.js [--watch]
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  const entry = path.resolve(process.argv[1]);
+  const self = path.resolve(fileURLToPath(import.meta.url));
+  return process.platform === "win32"
+    ? entry.toLowerCase() === self.toLowerCase()
+    : entry === self;
+})();
+
+if (isMain) {
   if (process.argv.includes("--watch")) {
     await watch();
   } else {

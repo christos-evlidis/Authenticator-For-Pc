@@ -5,9 +5,12 @@ import {
   QR_MENU_PANEL_OPEN_CLASS,
   QR_MENU_ROOT_SELECTOR,
 } from "@/js/const/const.qr-menu.js";
+import { manualMenuClose } from "@/js/sections/manual-menu/manual-menu.animations.js";
 import { qrMenuClose, qrMenuOpen } from "@/js/sections/qr-menu/qr-menu.animations.js";
+import { userMenuClose } from "@/js/sections/user-menu/user-menu.animations.js";
+import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { scanStart, scanCancel } from "@/js/services/scan/scan.index.js";
-import { MESSAGES } from "@/js/const/const.scan.js";
+import { MESSAGES, UNSUPPORTED_PAGE_ERROR } from "@/js/const/const.scan.js";
 
 /** Initializes QR menu section behavior. */
 function qrMenuInit() {
@@ -30,15 +33,21 @@ function qrMenuInit() {
         return;
       }
 
+      void userMenuClose();
+      void manualMenuClose();
       await qrMenuOpen();
 
       try {
         const response = await scanStart();
         if (!response?.success) {
           console.warn("[qr-menu] scanStart returned unsuccessful:", response?.error);
+          await qrMenuClose();
+          errorOverlayShow(response?.error || UNSUPPORTED_PAGE_ERROR);
         }
       } catch (error) {
         console.warn("[qr-menu] scanStart failed:", error);
+        await qrMenuClose();
+        errorOverlayShow(error instanceof Error ? error.message : UNSUPPORTED_PAGE_ERROR);
       }
     });
   });

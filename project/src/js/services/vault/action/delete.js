@@ -14,7 +14,7 @@ async function vaultActionDelete(accountId) {
     authNumber,
   );
   const remaining = result.committed ? result.accounts : null;
-  if (remaining == null) {
+  if (remaining == null && result.reason === "network") {
     connectionReportNetworkIssue();
   }
   return remaining;

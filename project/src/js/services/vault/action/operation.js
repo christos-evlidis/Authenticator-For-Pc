@@ -1,3 +1,5 @@
+import { vaultRecordSanitizeText } from "@/js/services/vault/record/sanitize/text.js";
+
 function operationId() {
   if (typeof crypto?.randomUUID === "function") {
     return crypto.randomUUID();
@@ -28,13 +30,22 @@ function vaultOperationApply(accounts, operation) {
     const patch = operation.value ?? {};
     for (const field of ["name", "email", "username"]) {
       if (patch[field] !== undefined) {
-        current[index][field] = patch[field];
+        current[index][field] = vaultRecordSanitizeText(patch[field]);
       }
     }
   }
   if (operation.type === "increment" && index >= 0) {
-    const amount = Number(operation.value) || 1;
-    current[index].counter = Math.max(0, Number(current[index].counter) || 0) + amount;
+    const currentCounter = Math.max(0, Number(current[index].counter) || 0);
+    if (
+      operation.value &&
+      typeof operation.value === "object" &&
+      Number.isFinite(Number(operation.value.minCounter))
+    ) {
+      current[index].counter = Math.max(currentCounter, Math.floor(Number(operation.value.minCounter)));
+    } else {
+      const amount = Number(operation.value) || 1;
+      current[index].counter = currentCounter + amount;
+    }
   }
   if (operation.type === "upsert" && operation.value) {
     if (index >= 0) current[index] = { ...operation.value };

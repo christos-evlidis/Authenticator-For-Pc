@@ -50,9 +50,7 @@ function vaultParseQr(uri) {
     const label =
       colonIndex !== -1 ? pathLabel.slice(colonIndex + 1).trim() : pathLabel;
     const issuerParam = url.searchParams.get("issuer");
-    const issuer = issuerParam
-      ? decodeURIComponent(issuerParam).trim()
-      : pathIssuer;
+    const issuer = issuerParam ? issuerParam.trim() : pathIssuer;
     const { name, email } = vaultRecordSanitizeName(issuer, label);
     const account = {
       name,

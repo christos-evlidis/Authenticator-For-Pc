@@ -10,7 +10,7 @@ export async function connectionProbe() {
   try {
     const response = await connectionFetch(`${AUTH_API_BASE_URL}/auth/sessions`);
     const body = await response.json();
-    return response.status === 400 && body?.error?.code === "AUTH_KEY_REQUIRED";
+    return (response.status === 401 || response.status === 400) && body?.error?.code === "AUTH_KEY_REQUIRED";
   } catch {
     return false;
   }
@@ -65,10 +65,23 @@ export function connectionWatch(onRecover) {
     }
   }
 
+  const onOnline = () => {
+    if (blocked) void retry();
+  };
+
   window.addEventListener(CONNECTION_UNAVAILABLE_EVENT, unavailable);
   window.addEventListener("offline", unavailable);
-  window.addEventListener("online", () => { if (blocked) void retry(); });
+  window.addEventListener("online", onOnline);
   if (!navigator.onLine) {
     unavailable();
   }
+
+  return function stop() {
+    clearTimeout(timer);
+    timer = null;
+    blocked = false;
+    window.removeEventListener(CONNECTION_UNAVAILABLE_EVENT, unavailable);
+    window.removeEventListener("offline", unavailable);
+    window.removeEventListener("online", onOnline);
+  };
 }

@@ -25,8 +25,10 @@ export function connectionReportNetworkIssue() {
   window.dispatchEvent(new Event(CONNECTION_UNAVAILABLE_EVENT));
 }
 
+const MAX_RETRY_DELAY_MS = 60_000;
+
 export function connectionRetryDelay() {
-  return Math.max(5000, retryAfterMs);
+  return Math.min(Math.max(5000, retryAfterMs), MAX_RETRY_DELAY_MS);
 }
 
 function connectionFailed(response) {
@@ -35,7 +37,7 @@ function connectionFailed(response) {
   const delay = retryAfter
     ? (/^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Math.max(0, Date.parse(retryAfter) - Date.now()))
     : 0;
-  retryAfterMs = Number.isFinite(delay) ? delay : 0;
+  retryAfterMs = Number.isFinite(delay) ? Math.min(Math.max(0, delay), MAX_RETRY_DELAY_MS) : 0;
   window.dispatchEvent(new Event(CONNECTION_UNAVAILABLE_EVENT));
 }
 
@@ -48,7 +50,12 @@ export async function connectionFetch(url, options = {}) {
       throw new Error("Browser is offline");
     }
     const response = await fetch(url, { ...options, signal: controller.signal });
-    const body = await response.clone().json();
+    let body = null;
+    try {
+      body = await response.clone().json();
+    } catch {
+      body = null;
+    }
     if (response.status >= 500 || response.status === 429 || typeof body?.ok !== "boolean") {
       connectionFailed(response);
       throw new Error("API unavailable");

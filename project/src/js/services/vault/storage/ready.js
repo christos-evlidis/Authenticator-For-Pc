@@ -24,7 +24,7 @@ async function vaultStorageReadyGet() {
         if (!authNumber) {
           return null;
         }
-        source = cryptoActionDecrypt(source, authNumber);
+        source = await cryptoActionDecrypt(source, authNumber);
       } else if (typeof source === "string") {
         source = JSON.parse(source);
       }

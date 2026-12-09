@@ -1,13 +1,15 @@
 import { connectionFetch } from "@/js/services/connection.js";
 import { AUTH_API_BASE_URL } from "@/js/const/const.auth.js";
+import { cryptoDeriveAuthToken } from "@/js/services/crypto/util/derive.js";
 
 /** Fetches vault backup from the remote restore API. */
 async function remoteActionRestore(authNumber) {
   try {
+    const authToken = await cryptoDeriveAuthToken(authNumber);
     const response = await connectionFetch(`${AUTH_API_BASE_URL}/vault`, {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${authNumber}`,
+        Authorization: `Bearer ${authToken}`,
       },
     });
 

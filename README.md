@@ -133,7 +133,7 @@ Authenticator For Pc/
     │       ├── cors.py                                     # Cross-Origin Resource Sharing header middleware
     │       ├── db.py                                       # SQLite connection manager and schema initialization
     │       ├── responses.py                                # Standardized JSON success and error response builders
-    │       └── vault.py                                    # Vault payload size (64 KB) and string type validation
+    │       └── vault.py                                    # Vault payload size (1 MiB) and format validation
     └── src/                                                # Chrome Extension source code (Manifest V3)
         ├── manifest.json                                   # Extension permissions, CSP, service worker, and popup config
         ├── html/                                           # Extension markup

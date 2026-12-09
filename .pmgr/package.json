@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "bun build.js --watch",
     "watch": "bun build.js --watch",
     "build": "bun build.js"
   },
@@ -14,8 +14,6 @@
     "jsqr": "^1.4.0"
   },
   "devDependencies": {
-    "@crxjs/vite-plugin": "^2.0.0-beta.31",
-    "terser": "^5.51.2",
-    "vite": "^6.2.0"
+    "esbuild": "^0.25.0"
   }
 }

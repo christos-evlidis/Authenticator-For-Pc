@@ -41,6 +41,8 @@ async function workerHandleStart() {
       return { success: false, error: detail };
     }
 
+    await chrome.storage?.session?.set?.({ activeScanTabId: tab.id }).catch(() => {});
+
     return { success: true };
   } catch (error) {
     console.warn("[scan-handle] workerHandleStart failed", error);

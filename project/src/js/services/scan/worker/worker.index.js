@@ -12,26 +12,32 @@ import { MESSAGES, UNSUPPORTED_PAGE_ERROR } from "../../../const/const.scan.js";
 /** Registers service-worker listeners for scan messages. */
 function workerScriptInit() {
   extensionWindowInit();
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const { action } = message;
     if (action === MESSAGES.CANCELLED_EVENT) {
-      void workerHandleAbort({ removeTabOverlay: true, broadcast: false }).then(() => {
+      void workerHandleAbort({
+        removeTabOverlay: true,
+        broadcast: false,
+        tabId: sender?.tab?.id,
+      }).then(() => {
         if (message.reopenPopup) {
           void extensionWindowOpen();
-        }      });
+        }
+      });
       return false;
     }
     const asyncAction = {
       [MESSAGES.START]: () => workerHandleStart(),
       [MESSAGES.GET_SCAN_TARGET]: () => workerHandleTarget(),
-      [MESSAGES.CAPTURE_TAB]: () => workerHandleCapture(),
+      [MESSAGES.CAPTURE_TAB]: () => workerHandleCapture(sender?.tab),
       [MESSAGES.SCAN_QR_CODE]: () => workerHandleSelection(message),
       [MESSAGES.GET_PENDING]: () => workerStoragePendingGet(),
       [MESSAGES.CLEAR_PENDING]: async () => {
         await workerStoragePendingClear();
         return { success: true };
       },
-      [MESSAGES.CANCEL]: () => workerHandleAbort({ removeTabOverlay: true }),
+      [MESSAGES.CANCEL]: () =>
+        workerHandleAbort({ removeTabOverlay: true, tabId: sender?.tab?.id }),
     };
     const run = asyncAction[action];
     if (!run) {
@@ -39,6 +45,10 @@ function workerScriptInit() {
     }
     run()
       .then((result) => {
+        if (action === MESSAGES.GET_PENDING) {
+          sendResponse(result ?? null);
+          return;
+        }
         sendResponse(
           result ?? { success: false, error: UNSUPPORTED_PAGE_ERROR },
         );

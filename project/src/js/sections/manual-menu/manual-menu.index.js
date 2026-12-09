@@ -13,8 +13,13 @@ import {
   MANUAL_MENU_PANEL_OPEN_CLASS,
   MANUAL_MENU_ROOT_SELECTOR,
 } from "@/js/const/const.manual-menu.js";
-import { ERROR_OVERLAY_INVALID_SECRET_MESSAGE } from "@/js/const/const.overlays.js";
+import {
+  ERROR_OVERLAY_DUPLICATE_ACCOUNT_MESSAGE,
+  ERROR_OVERLAY_INVALID_SECRET_MESSAGE,
+} from "@/js/const/const.overlays.js";
 import { manualMenuClose, manualMenuOpen } from "@/js/sections/manual-menu/manual-menu.animations.js";
+import { qrMenuClose } from "@/js/sections/qr-menu/qr-menu.animations.js";
+import { userMenuClose } from "@/js/sections/user-menu/user-menu.animations.js";
 import { codesActionAdd } from "@/js/sections/codes/codes.index.js";
 import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { vaultActionAddManual } from "@/js/services/vault/action/add/manual.js";
@@ -57,6 +62,8 @@ function manualMenuInit() {
         return;
       }
 
+      void userMenuClose();
+      void qrMenuClose();
       void manualMenuOpen();
     });
   });
@@ -106,7 +113,9 @@ function manualMenuInit() {
     try {
       const added = await vaultActionAddManual(snapshot);
 
-      if (added) {
+      if (added?.duplicate) {
+        errorOverlayShow(ERROR_OVERLAY_DUPLICATE_ACCOUNT_MESSAGE);
+      } else if (added) {
         form.reset();
         if (typeInput) {
           typeInput.value = MANUAL_MENU_OTP_TYPE_TOTP;

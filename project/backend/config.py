@@ -9,3 +9,7 @@ RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW"))
 TRUSTED_PROXY_IPS = frozenset(
     value.strip() for value in os.getenv("TRUSTED_PROXY_IPS", "").split(",") if value.strip()
 )
+
+CORS_ORIGINS = [
+    value.strip() for value in os.getenv("CORS_ORIGINS", "").split(",") if value.strip()
+] or [r"^chrome-extension://[a-p]{32}$"]

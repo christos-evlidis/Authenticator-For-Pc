@@ -132,23 +132,6 @@ async function workerTabResolve() {
       console.warn("[scan-tab] workerTabResolve activeTabs query failed", error);
     }
 
-    // 4. Fallback: check most recently accessed normal tabs
-    try {
-      const normalTabs = await chrome.tabs.query({ windowType: "normal" });
-      const byRecency = [...normalTabs].sort(
-        (a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0),
-      );
-
-      for (const candidate of byRecency) {
-        const tab = await accept(candidate, "mostRecentScannableNormal");
-        if (tab) {
-          return { tab, detectedUrl: tab.url || tab.pendingUrl || detectedUrl || "" };
-        }
-      }
-    } catch (error) {
-      console.warn("[scan-tab] workerTabResolve byRecency query failed", error);
-    }
-
     console.warn("[scan-tab] no scannable tab; last detected URL:", detectedUrl);
     const display = detectedUrl?.trim() || "(unknown)";
 

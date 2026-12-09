@@ -25,6 +25,10 @@ function contentOverlayStart() {
 
   /** Captures the selected region and sends it for QR decoding. */
   const onComplete = async (selection) => {
+    // Remove overlay before capturing so the dimmed backdrop is never in the screenshot.
+    contentOverlayRemove();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
     try {
       const cropped = await contentScreenshotCapture(selection);
 
@@ -45,8 +49,6 @@ function contentOverlayStart() {
         error: message,
       });
     }
-
-    contentOverlayRemove();
   };
 
   /** Begins a drag selection on pointer down. */
@@ -120,14 +122,21 @@ function contentOverlayStart() {
 
     const endX = event.clientX;
     const endY = event.clientY;
-    const width = endX - startX;
-    const height = endY - startY;
+    const absWidth = Math.abs(endX - startX);
+    const absHeight = Math.abs(endY - startY);
+
+    if (absWidth < 10 || absHeight < 10) {
+      selectionBox.classList.remove(OVERLAY_SELECTING_CLASS);
+      overlay.classList.remove(OVERLAY_DIMMED_CLASS);
+      overlay.style.removeProperty(SCAN_CLIP_PATH_VAR);
+      return;
+    }
 
     await onComplete({
       x: Math.min(startX, endX),
       y: Math.min(startY, endY),
-      width: Math.abs(width),
-      height: Math.abs(height),
+      width: absWidth,
+      height: absHeight,
     });
   };
 
@@ -145,7 +154,7 @@ function contentOverlayStart() {
   overlay.addEventListener("pointerdown", onPointerDown);
   overlay.addEventListener("pointermove", onPointerMove);
   overlay.addEventListener("pointerup", onPointerUp);
-  overlay.addEventListener("pointercancel", onPointerUp);
+  overlay.addEventListener("pointercancel", onCancel);
   window.addEventListener("keydown", onKeyDown, true);
 
   /** Removes overlay event listeners and dynamic selection styles. */
@@ -153,7 +162,7 @@ function contentOverlayStart() {
     overlay.removeEventListener("pointerdown", onPointerDown);
     overlay.removeEventListener("pointermove", onPointerMove);
     overlay.removeEventListener("pointerup", onPointerUp);
-    overlay.removeEventListener("pointercancel", onPointerUp);
+    overlay.removeEventListener("pointercancel", onCancel);
     window.removeEventListener("keydown", onKeyDown, true);
     selectionBox.classList.remove(OVERLAY_SELECTING_CLASS);
     selectionBox.style.removeProperty(SCAN_SEL_LEFT_VAR);

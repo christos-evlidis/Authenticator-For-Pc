@@ -103,8 +103,13 @@ async function userMenuClose() {
   userMenuIsAnimating = false;
 }
 
+let isAuthAnimating = false;
+
 /** Runs the full sign-in / sign-up / sign-out panel animation sequence. */
-async function userMenuAuthAnimation(authPromise, onRestore) {
+async function userMenuAuthAnimation(authAction, onRestore) {
+  if (isAuthAnimating) {
+    return false;
+  }
   const root = document.querySelector(USER_MENU_ROOT_SELECTOR);
   const panel = document.querySelector(USER_MENU_PANEL_SELECTOR);
   const content = document.querySelector(USER_MENU_CONTENT_SELECTOR);
@@ -117,8 +122,10 @@ async function userMenuAuthAnimation(authPromise, onRestore) {
     return false;
   }
 
+  isAuthAnimating = true;
   const statusElements = [loadingStatus, successStatus, errorStatus];
   let statusIndex = 0;
+  try {
   for (statusIndex = 0; statusIndex < statusElements.length; statusIndex += 1) {
     const status = statusElements[statusIndex];
     status.classList.add(USER_MENU_HIDDEN_CLASS);
@@ -197,9 +204,10 @@ async function userMenuAuthAnimation(authPromise, onRestore) {
   loadingStatus.classList.remove(USER_MENU_AUTH_DOTS_FADE_IN_CLASS);
   loadingStatus.classList.add(USER_MENU_AUTH_DOTS_RUN_CLASS);
 
+  const authPromise = typeof authAction === "function" ? authAction() : authAction;
   const authResults = await Promise.all([
     new Promise((resolve) => setTimeout(resolve, USER_MENU_AUTH_DOTS_RUN_MS)),
-    authPromise,
+    Promise.resolve(authPromise).catch(() => false),
   ]);
   const authResult = Boolean(authResults[1]);
 
@@ -267,33 +275,35 @@ async function userMenuAuthAnimation(authPromise, onRestore) {
   panel.classList.remove(USER_MENU_AUTH_CONTENT_HIDDEN_CLASS);
   await new Promise((resolve) => setTimeout(resolve, USER_MENU_AUTH_FADE_MS + timeoutBufferMs));
 
-  root.classList.remove(USER_MENU_AUTH_LOCKED_CLASS);
-  panel.classList.remove(
-    USER_MENU_AUTH_RUNNING_CLASS,
-    USER_MENU_AUTH_CONTENT_HIDDEN_CLASS,
-    USER_MENU_AUTH_RESTORE_FADE_CLASS,
-  );
-
-  animationContainer.classList.remove(
-    USER_MENU_AUTH_VISIBLE_CLASS,
-    ...USER_MENU_AUTH_PHASE_CLASSES,
-  );
-
-  for (statusIndex = 0; statusIndex < statusElements.length; statusIndex += 1) {
-    const status = statusElements[statusIndex];
-    status.classList.add(USER_MENU_HIDDEN_CLASS);
-    status.classList.remove(
-      USER_MENU_AUTH_DOTS_FADE_IN_CLASS,
-      USER_MENU_AUTH_DOTS_FADE_OUT_CLASS,
-      USER_MENU_AUTH_DOTS_RUN_CLASS,
-      USER_MENU_AUTH_RESULT_DRAW_CLASS,
-      USER_MENU_AUTH_RESULT_FADE_OUT_CLASS,
-      "is-animating",
-      "is-drawn",
-    );
-  }
-
   return authResult;
+  } finally {
+    isAuthAnimating = false;
+    root.classList.remove(USER_MENU_AUTH_LOCKED_CLASS);
+    panel.classList.remove(
+      USER_MENU_AUTH_RUNNING_CLASS,
+      USER_MENU_AUTH_CONTENT_HIDDEN_CLASS,
+      USER_MENU_AUTH_RESTORE_FADE_CLASS,
+    );
+
+    animationContainer.classList.remove(
+      USER_MENU_AUTH_VISIBLE_CLASS,
+      ...USER_MENU_AUTH_PHASE_CLASSES,
+    );
+
+    for (statusIndex = 0; statusIndex < statusElements.length; statusIndex += 1) {
+      const status = statusElements[statusIndex];
+      status.classList.add(USER_MENU_HIDDEN_CLASS);
+      status.classList.remove(
+        USER_MENU_AUTH_DOTS_FADE_IN_CLASS,
+        USER_MENU_AUTH_DOTS_FADE_OUT_CLASS,
+        USER_MENU_AUTH_DOTS_RUN_CLASS,
+        USER_MENU_AUTH_RESULT_DRAW_CLASS,
+        USER_MENU_AUTH_RESULT_FADE_OUT_CLASS,
+        "is-animating",
+        "is-drawn",
+      );
+    }
+  }
 }
 
 export { userMenuAuthAnimation, userMenuClose, userMenuOpen };

@@ -5,6 +5,7 @@ import "@fortawesome/fontawesome-free/css/solid.min.css";
 import { accountApiVerify, accountStorageClear, accountStorageGet } from "@/js/services/account/account.index.js";
 import { appStateGet, appStateSet } from "@/js/app/app.state.js";
 import {
+  ERROR_OVERLAY_DUPLICATE_ACCOUNT_MESSAGE,
   ERROR_OVERLAY_INVALID_QR_MESSAGE,
 } from "@/js/const/const.overlays.js";
 import { sectionsInit } from "@/js/sections/sections.index.js";
@@ -59,15 +60,17 @@ async function appInit() {
     console.warn("[appInit] Error reading pending QR scan:", error);
   }
 
-  // If returning from a QR scan, immediately show the QR menu in its open state
-  if (pendingScan && pendingScan.status === "ready" && pendingScan.uri) {
+  const isAuthenticated = appStateGet().authState === true;
+
+  // If returning from a QR scan while authenticated, immediately show the QR menu in its open state
+  if (isAuthenticated && pendingScan && pendingScan.status === "ready" && pendingScan.uri) {
     qrMenuMountOpen();
   }
 
   // Initialize all DOM sections and render current accounts
   sectionsInit();
 
-  if (pendingScan && pendingScan.status === "ready" && pendingScan.uri) {
+  if (isAuthenticated && pendingScan && pendingScan.status === "ready" && pendingScan.uri) {
     // Keep the QR overlay visible for a moment so the user sees it already open
     await new Promise((resolve) => setTimeout(resolve, 600));
 
@@ -79,7 +82,9 @@ async function appInit() {
 
     // Save the scanned account to the vault and smoothly slide the card in!
     const added = await vaultActionAddQr(pendingScan.uri);
-    if (added) {
+    if (added?.duplicate) {
+      errorOverlayShow(ERROR_OVERLAY_DUPLICATE_ACCOUNT_MESSAGE);
+    } else if (added) {
       await codesActionAdd(added);
     } else if (!connectionIsUnavailable()) {
       errorOverlayShow(ERROR_OVERLAY_INVALID_QR_MESSAGE);
