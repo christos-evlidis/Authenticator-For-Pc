@@ -6,6 +6,7 @@ import logging
 
 from flask import Flask
 from domains.auth.routes import register_auth
+from domains.legal.routes import register_legal
 from domains.vault.routes import register_vault
 from services.limits import register_limits
 from services.security import register_security
@@ -20,6 +21,7 @@ def create_app():
     register_cors(app)
     register_limits(app)
     register_auth(app)
+    register_legal(app)
     register_vault(app)
     return app
 
