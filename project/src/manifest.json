@@ -21,7 +21,7 @@
     "windows"
   ],
   "host_permissions": [
-    "http://178.105.64.91/*",
+    "https://178.105.64.91/*",
     "https://*/*",
     "http://*/*"
   ],

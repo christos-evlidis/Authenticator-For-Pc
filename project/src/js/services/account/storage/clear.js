@@ -4,6 +4,7 @@ import { AUTH_NUMBER_KEY } from "@/js/const/const.auth.js";
 async function accountStorageClear() {
   try {
     await chrome.storage.local.remove([AUTH_NUMBER_KEY]);
+    return true;
   } catch {
     return null;
   }

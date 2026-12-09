@@ -3,7 +3,7 @@ import { connectionProbe, connectionWatch } from "@/js/services/connection-watch
 import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
 import { accountApiVerify, accountStorageClear, accountStorageGet } from "@/js/services/account/account.index.js";
-import { appStateSet } from "@/js/app/app.state.js";
+import { appStateGet, appStateSet } from "@/js/app/app.state.js";
 import {
   ERROR_OVERLAY_INVALID_QR_MESSAGE,
 } from "@/js/const/const.overlays.js";
@@ -12,6 +12,7 @@ import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { scanPendingClear, scanPendingGet } from "@/js/services/scan/scan.index.js";
 import { vaultActionAddQr } from "@/js/services/vault/action/add/qr.js";
 import { vaultActionSync } from "@/js/services/vault/action/sync.js";
+import { vaultActionPurge } from "@/js/services/vault/action/purge.js";
 
 import { qrMenuClose, qrMenuMountOpen } from "@/js/sections/qr-menu/qr-menu.index.js";
 import { codesActionAdd, codesRender } from "@/js/sections/codes/codes.index.js";
@@ -22,10 +23,11 @@ async function appInit() {
   connectionWatch(async (verified, currentKey) => {
     if (verified === false) {
       await accountStorageClear();
+      await vaultActionPurge();
       appStateSet({ authState: false, authKey: null });
     } else if (currentKey) {
-      await vaultActionSync();
-      await codesRender();
+      const accounts = await vaultActionSync();
+      await codesRender(appStateGet(), accounts);
     }
   });
 
@@ -39,6 +41,7 @@ async function appInit() {
       appStateSet({ authState: true, authKey });
     } else if (verifyAuth === false) {
       await accountStorageClear();
+      await vaultActionPurge();
       appStateSet({ authState: false, authKey: null });
     } else if (verifyAuth === null) {
       appStateSet({ authState: true, authKey });

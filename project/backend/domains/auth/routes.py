@@ -1,6 +1,5 @@
 import logging
 
-from flask import request
 from domains.auth.actions import create_session, delete_session, verify_session
 from utils.auth import verify_auth_key
 from utils.responses import fail, ok
@@ -19,7 +18,7 @@ def register_auth(app):
     @app.route("/v1/auth/sessions", methods=["GET"])
     def session_verify():
         try:
-            auth_hash, error = verify_auth_key(request.args.get("auth_key"))
+            auth_hash, error = verify_auth_key()
             if error:
                 code, message, status = error
                 return fail(code, message, status)

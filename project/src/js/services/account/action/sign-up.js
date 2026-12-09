@@ -8,14 +8,14 @@ async function accountActionSignUp() {
     if (result?.ok === true) {
       const authKey = result.data?.auth_key;
       if (!authKey) {
-        return false;
+        return { ok: false, persisted: false, authKey: null };
       }
-      await accountStorageSet(authKey);
-      return true;
+      const persisted = await accountStorageSet(authKey) === true;
+      return { ok: persisted, persisted, authKey };
     }
-    return false;
+    return { ok: false, persisted: false, authKey: null };
   } catch {
-    return false;
+    return { ok: false, persisted: false, authKey: null };
   }
 }
 

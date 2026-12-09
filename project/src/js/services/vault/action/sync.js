@@ -1,76 +1,50 @@
 import { accountStorageGet } from "@/js/services/account/storage/get.js";
-import { vaultStorageSyncBackup } from "@/js/services/vault/sync/backup.js";
-import { vaultStorageSyncMerge } from "@/js/services/vault/sync/merge.js";
-import { vaultStorageSyncRestore } from "@/js/services/vault/sync/restore.js";
+import { cryptoActionDecrypt } from "@/js/services/crypto/action/decrypt.js";
+import { cryptoTypeEncrypted } from "@/js/services/crypto/type/encrypted.js";
+import { remoteActionRestore } from "@/js/services/remote/action/restore.js";
+import { vaultActionJournalFlush } from "@/js/services/vault/action/journal.js";
+import { vaultOperationCreate } from "@/js/services/vault/action/operation.js";
 import { vaultRecordSanitizeList } from "@/js/services/vault/record/sanitize/list.js";
-import { vaultStorageMergedClear, vaultStorageMergedSet } from "@/js/services/vault/storage/merged.js";
+import { vaultStorageOperationsAppend } from "@/js/services/vault/storage/operations.js";
 import { vaultStoragePendingClear, vaultStoragePendingGet } from "@/js/services/vault/storage/pending.js";
 import { vaultStorageReadyGet, vaultStorageReadySet } from "@/js/services/vault/storage/ready.js";
-import { vaultStorageRestoredClear } from "@/js/services/vault/storage/restored.js";
-import { vaultStorageRestoredGet } from "@/js/services/vault/storage/restored.js";
 
-/** Runs the full vault sync pipeline: restore, merge pending, write ready storage. */
+function decodeRemote(remote, authNumber) {
+  if (remote.accounts == null) return [];
+  if (typeof remote.accounts === "string" && cryptoTypeEncrypted(remote.accounts)) {
+    const decrypted = cryptoActionDecrypt(remote.accounts, authNumber);
+    if (decrypted == null) return null;
+    return vaultRecordSanitizeList(decrypted);
+  }
+  return vaultRecordSanitizeList(remote.accounts);
+}
+
+/** Syncs from the authoritative server and replays only explicit pending operations. */
 async function vaultActionSync() {
   try {
     const authNumber = await accountStorageGet();
-    if (!authNumber) {
-      return [];
-    }
+    if (!authNumber) return [];
+    const readyValue = await vaultStorageReadyGet();
+    if (readyValue === null) return null;
+    const ready = vaultRecordSanitizeList(readyValue);
 
-    const ready = await vaultStorageReadyGet();
-    if (ready === null) {
-      // A failed legacy migration must not create an empty replacement vault.
-      return null;
-    }
-    const result = await vaultStorageSyncRestore(authNumber);
-    if (!result || result.accounts == null) {
-      let existing = vaultRecordSanitizeList(await vaultStorageReadyGet());
-      const pending = vaultRecordSanitizeList(await vaultStoragePendingGet());
-      if (pending.length) {
-        existing = (await vaultStorageSyncMerge()) ?? existing;
-        await vaultStorageReadySet(existing);
+    // Convert one-time v1.0.2 migration records into idempotent operations.
+    const legacyPending = vaultRecordSanitizeList(await vaultStoragePendingGet());
+    if (legacyPending.length) {
+      for (const account of legacyPending) {
+        await vaultStorageOperationsAppend(vaultOperationCreate("upsert", account.id, account));
       }
-      if (existing.length) {
-        await vaultStorageMergedSet(existing);
-        const backedUp = await vaultStorageSyncBackup(authNumber);
-        await vaultStorageRestoredClear();
-        if (backedUp) {
-          await vaultStoragePendingClear();
-        }
-        await vaultStorageMergedClear();
-        return existing;
-      }
-      if (!result) {
-        return existing;
-      }
-      await vaultStorageRestoredClear();
       await vaultStoragePendingClear();
-      await vaultStorageMergedClear();
-      await vaultStorageReadySet([]);
-      return [];
     }
 
-    await vaultStorageReadyGet();
-    const pending = vaultRecordSanitizeList(await vaultStoragePendingGet());
-    if (pending.length) {
-      const merged = await vaultStorageSyncMerge();
-      let backedUp = false;
-      if (merged) {
-        backedUp = Boolean(await vaultStorageSyncBackup(authNumber));
-      }
-      await vaultStorageRestoredClear();
-      if (backedUp) {
-        await vaultStoragePendingClear();
-      }
-      await vaultStorageMergedClear();
-      return merged;
-    }
+    const flushed = await vaultActionJournalFlush(authNumber);
+    if (!flushed.empty) return flushed.accounts;
 
-    const restored = vaultRecordSanitizeList(await vaultStorageRestoredGet());
+    const remote = await remoteActionRestore(authNumber);
+    if (!remote) return ready;
+    const restored = decodeRemote(remote, authNumber);
+    if (restored == null) return null;
     await vaultStorageReadySet(restored);
-    await vaultStorageRestoredClear();
-    await vaultStoragePendingClear();
-    await vaultStorageMergedClear();
     return restored;
   } catch {
     return null;

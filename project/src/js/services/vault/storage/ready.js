@@ -58,6 +58,7 @@ async function vaultStorageReadyGet() {
 async function vaultStorageReadySet(accounts) {
   try {
     await chrome.storage.local.set({ [DATA_KEY_FINAL]: accounts });
+    return true;
   } catch {
     return null;
   }

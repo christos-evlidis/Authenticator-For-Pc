@@ -84,15 +84,15 @@ flowchart LR
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/v1/auth/sessions` | None | Generates a new 24-digit `auth_key`, stores its `SHA-256` hash, and returns the key (`201`). |
-| `GET` | `/v1/auth/sessions` | Query / Header | Verifies whether the provided `auth_key` corresponds to an active session (`200` / `401`). |
+| `GET` | `/v1/auth/sessions` | `Bearer` / `X-Auth-Key` | Verifies whether the provided `auth_key` corresponds to an active session (`200` / `401`). |
 | `DELETE` | `/v1/auth/sessions` | `Bearer` / `X-Auth-Key` | Deletes the session and cascades deletion to the associated encrypted vault (`200`). |
-| `GET` | `/v1/vault` | `Bearer` / `X-Auth-Key` | Retrieves the encrypted vault `payload` and `updated_at` timestamp for the session (`200`). |
-| `PUT` | `/v1/vault` | `Bearer` / `X-Auth-Key` | Upserts the encrypted vault `payload` (validated up to 64 KB) and returns `updated_at` (`200`). |
+| `GET` | `/v1/vault` | `Bearer` / `X-Auth-Key` | Retrieves the encrypted vault `payload`, timestamp, and revision (`200`). |
+| `PUT` | `/v1/vault` | `Bearer` / `X-Auth-Key` + `If-Match` | Atomically replaces an encrypted vault payload up to 1 MiB when its revision matches (`200` / `409`). |
 
 ### Database Schema (SQLite)
 
 - **`sessions`**: `id (PK)`, `auth_hash (TEXT UNIQUE)`, `created_at (TIMESTAMP)`
-- **`vaults`**: `session_id (PK, FK -> sessions.id ON DELETE CASCADE)`, `payload (TEXT)`, `updated_at (TIMESTAMP)`
+- **`vaults`**: `session_id (PK, FK -> sessions.id ON DELETE CASCADE)`, `payload (TEXT)`, `revision (INTEGER)`, `updated_at (TIMESTAMP)`
 - **`rate_limit_events`**: `id (PK)`, `ip (TEXT)`, `endpoint (TEXT)`, `created_at (INTEGER)`
 
 ### Rate limiting behind a reverse proxy
@@ -300,9 +300,12 @@ Authenticator For Pc/
                 └── vault/                                  # Local and synchronized 2FA vault service
                     ├── vault.index.js                      # Public facade for vault CRUD, URI parsing, and cloud sync
                     ├── action/                             # High-level vault mutation workflows
+                    │   ├── commit.js                       # Applies operations to the latest server revision with CAS retries
                     │   ├── delete.js                       # Removes an account by ID and triggers cloud backup sync
+                    │   ├── journal.js                      # Serializes durable and non-durable account mutations in order
+                    │   ├── operation.js                    # Defines replayable add, edit, delete, and HOTP increment operations
                     │   ├── purge.js                        # Wipes all local vault storage buckets on account reset
-                    │   ├── sync.js                         # Orchestrates full restore, three-way merge, and remote backup
+                    │   ├── sync.js                         # Restores the authoritative vault and flushes pending operations
                     │   ├── update.js                       # Updates account issuer/name fields and persists changes
                     │   └── add/                            # Account creation workflows
                     │       ├── manual.js                   # Parses manual form input, builds a record, and saves to vault
@@ -320,13 +323,8 @@ Authenticator For Pc/
                     │       ├── secret.js                   # Normalizes Base32 shared secrets and strips whitespace/padding
                     │       └── text.js                     # Trims control characters and normalizes general text strings
                     ├── storage/                            # Chrome storage state buckets
-                    │   ├── merged.js                       # Computes the unified account list across local and synced buckets
-                    │   ├── pending.js                      # Manages unsynced local additions/edits awaiting cloud upload
-                    │   ├── ready.js                        # Manages the primary active list of local vault accounts
-                    │   └── restored.js                     # Manages the latest decrypted account snapshot from the server
-                    └── sync/                               # Cloud synchronization pipeline steps
-                        ├── backup.js                       # Encrypts the merged vault and uploads it via the remote service
-                        ├── merge.js                        # Reconciles ready, pending, and restored account lists by ID
-                        └── restore.js                      # Downloads and decrypts the remote vault snapshot into storage
+                    │   ├── operations.js                   # Persists retryable ordered mutation operations
+                    │   ├── pending.js                      # Reads one-time legacy migration records
+                    │   └── ready.js                        # Manages the last server-confirmed local vault snapshot
 ```
 

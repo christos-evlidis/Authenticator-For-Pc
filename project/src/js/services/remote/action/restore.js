@@ -17,11 +17,12 @@ async function remoteActionRestore(authNumber) {
     }
 
     const payload = data?.data?.payload;
+    const revision = Number.isInteger(data?.data?.revision) ? data.data.revision : 0;
     if (payload == null) {
-      return { accounts: null };
+      return { accounts: null, revision };
     }
 
-    return { accounts: payload };
+    return { accounts: payload, revision };
   } catch {
     return null;
   }

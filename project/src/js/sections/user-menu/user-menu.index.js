@@ -2,6 +2,7 @@ import { appStateGet, appStateSet } from "@/js/app/app.state.js";
 import { USER_MENU_ACCOUNT_COPY_BTN_SELECTOR, USER_MENU_ACCOUNT_DOWNLOAD_BTN_SELECTOR, USER_MENU_ACCOUNT_FIELD_SIGNED_IN_SELECTOR, USER_MENU_ACCOUNT_FIELD_SIGNED_OUT_SELECTOR, USER_MENU_ACCOUNT_ACTION_FADE_MS, USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS, USER_MENU_ACCOUNT_ACTION_SUCCESS_HOLD_MS, USER_MENU_AUTH_BAR_SELECTOR, USER_MENU_AUTH_BTN_SELECTOR, USER_MENU_AUTH_SIGN_IN_CLASS, USER_MENU_AUTH_SIGN_UP_CLASS, USER_MENU_AUTH_TRACK_SELECTOR, USER_MENU_AUTH_VIEW_SIGN_IN, USER_MENU_AUTH_VIEW_SIGN_UP, USER_MENU_BACKDROP_SELECTOR, USER_MENU_CLOSE_BTN_SELECTOR, USER_MENU_HIDDEN_CLASS, USER_MENU_LOGOUT_BTN_SELECTOR, USER_MENU_OPEN_BTN_SELECTOR, USER_MENU_PANEL_OPEN_CLASS, USER_MENU_ROOT_SELECTOR, USER_MENU_SIGN_IN_FORM_SELECTOR, USER_MENU_SIGN_UP_BTN_SELECTOR, USER_MENU_SIGNED_IN_VIEW_SELECTOR, USER_MENU_SIGNED_OUT_VIEW_SELECTOR, USER_MENU_SIGN_IN_VIEW_SELECTOR, USER_MENU_SIGN_UP_VIEW_SELECTOR, USER_MENU_VIEW_ACTIVE_AUTH } from "@/js/const/const.user-menu.js";
 import { userMenuAuthAnimation, userMenuClose, userMenuOpen } from "@/js/sections/user-menu/user-menu.animations.js";
 import { accountActionSignIn, accountActionSignOut, accountActionSignUp, accountStorageGet } from "@/js/services/account/account.index.js";
+import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 
 let userMenuAuthView = USER_MENU_AUTH_VIEW_SIGN_IN;
 
@@ -67,7 +68,8 @@ function userMenuInit() {
   });
 
   signUpButton?.addEventListener("click", async () => {
-    await userMenuAuthAnimation(accountActionSignUp(), async () => {
+    const signUp = accountActionSignUp();
+    await userMenuAuthAnimation(signUp.then((result) => result?.ok === true), async () => {
       const signedUpKey = await accountStorageGet();
       appStateSet({ authState: true, authKey: signedUpKey });
 
@@ -78,6 +80,13 @@ function userMenuInit() {
         accountInput.value = signedUpKey ?? "";
       }
     });
+    const result = await signUp;
+    if (result?.authKey && !result.persisted) {
+      const signInButton = [...authButtons].find((button) => button.dataset.view === USER_MENU_AUTH_VIEW_SIGN_IN);
+      signInButton?.click();
+      if (signInInput) signInInput.value = result.authKey;
+      errorOverlayShow(`Account created but could not be saved. Copy this number: ${result.authKey}`, { durationMs: 10000 });
+    }
   });
 
   logoutButton?.addEventListener("click", async () => {

@@ -1,6 +1,10 @@
-import { vaultActionCommit } from "@/js/services/vault/action/commit.js";
+import { vaultActionJournalMutate } from "@/js/services/vault/action/journal.js";
+import { vaultOperationCreate } from "@/js/services/vault/action/operation.js";
 
 export async function vaultActionAddCommit(account, authNumber) {
-  const saved = await vaultActionCommit((accounts) => [account, ...accounts], authNumber);
-  return saved ? account : null;
+  const result = await vaultActionJournalMutate(
+    vaultOperationCreate("add", account.id, account),
+    authNumber,
+  );
+  return result.committed ? account : null;
 }

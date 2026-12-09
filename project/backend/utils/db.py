@@ -23,6 +23,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS vaults (
             session_id INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
             payload TEXT NOT NULL,
+            revision INTEGER NOT NULL DEFAULT 1,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -34,5 +35,8 @@ def init_db():
         );
         """
     )
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(vaults)")}
+    if "revision" not in columns:
+        conn.execute("ALTER TABLE vaults ADD COLUMN revision INTEGER NOT NULL DEFAULT 1")
     conn.commit()
     conn.close()

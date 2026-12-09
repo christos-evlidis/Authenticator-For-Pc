@@ -1,17 +1,17 @@
-import { vaultStorageMergedClear } from "@/js/services/vault/storage/merged.js";
-import { vaultStoragePendingClear } from "@/js/services/vault/storage/pending.js";
-import { vaultStorageReadyClear } from "@/js/services/vault/storage/ready.js";
-import { vaultStorageRestoredClear } from "@/js/services/vault/storage/restored.js";
-import { DATA_KEY_LEGACY } from "@/js/const/const.data.js";
+import { DATA_KEY_FINAL, DATA_KEY_LEGACY, DATA_KEY_PENDING, DATA_KEY_PENDING_OPERATIONS } from "@/js/const/const.data.js";
 
 /** Clears all account storage keys including legacy entries. */
 async function vaultActionPurge() {
   try {
-    await vaultStorageReadyClear();
-    await vaultStorageRestoredClear();
-    await vaultStoragePendingClear();
-    await vaultStorageMergedClear();
-    await chrome.storage.local.remove(DATA_KEY_LEGACY);
+    await chrome.storage.local.remove([
+      DATA_KEY_FINAL,
+      DATA_KEY_PENDING,
+      DATA_KEY_PENDING_OPERATIONS,
+      "dataMerged",
+      "dataRestored",
+      ...DATA_KEY_LEGACY,
+    ]);
+    return true;
   } catch {
     return null;
   }

@@ -6,6 +6,7 @@ async function accountStorageSet(authNumber) {
     await chrome.storage.local.set({
       [AUTH_NUMBER_KEY]: authNumber,
     });
+    return true;
   } catch {
     return null;
   }

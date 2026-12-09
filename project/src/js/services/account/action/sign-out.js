@@ -4,9 +4,9 @@ import { vaultActionPurge } from "@/js/services/vault/vault.index.js";
 /** Clears stored auth and vault data when sign-out succeeds. */
 async function accountActionSignOut() {
   try {
-    await accountStorageClear();
-    await vaultActionPurge();
-    return true;
+    const authCleared = await accountStorageClear();
+    const vaultCleared = await vaultActionPurge();
+    return authCleared === true && vaultCleared === true;
   } catch {
     return false;
   }

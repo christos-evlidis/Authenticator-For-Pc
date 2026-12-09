@@ -10,16 +10,13 @@ def create_auth_key():
 def hash_auth_key(key):
     return hashlib.sha256(key.encode()).hexdigest()
 
-def verify_auth_key(auth_key=None):
-    if auth_key is not None:
-        key = auth_key
+def verify_auth_key():
+    authorization = request.headers.get("Authorization", "")
+    if authorization.startswith("Bearer "):
+        key = authorization[7:].strip()
     else:
-        authorization = request.headers.get("Authorization", "")
-        if authorization.startswith("Bearer "):
-            key = authorization[7:].strip()
-        else:
-            header_key = request.headers.get("X-Auth-Key")
-            key = header_key.strip() if header_key else None
+        header_key = request.headers.get("X-Auth-Key")
+        key = header_key.strip() if header_key else None
     if not key:
         return None, ("AUTH_KEY_REQUIRED", "Auth key is required.", 400)
     if not isinstance(key, str) or len(key) != 24 or not key.isdigit():

@@ -9,8 +9,7 @@ async function accountActionSignIn(input) {
     const verifyResult = await accountApiVerify(authKey);
 
     if (verifyResult === true) {
-      await accountStorageSet(authKey);
-      return true;
+      return await accountStorageSet(authKey) === true;
     }
 
     return false;

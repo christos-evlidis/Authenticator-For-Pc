@@ -16,10 +16,10 @@ async function accountApiVerify(authNumber) {
   }
 
   try {
-    const response = await connectionFetch(
-      `${AUTH_API_BASE_URL}/auth/sessions?auth_key=${encodeURIComponent(authNumber)}`,
-      { method: "GET" },
-    );
+    const response = await connectionFetch(`${AUTH_API_BASE_URL}/auth/sessions`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${authNumber}` },
+    });
 
     let data;
     try {

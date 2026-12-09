@@ -32,9 +32,9 @@ import { otpActionGenerate } from "@/js/services/otp/action/generate.js";
 
 import { otpTypeHotp } from "@/js/services/otp/type/hotp.js";
 import { otpUtilOptions } from "@/js/services/otp/util/options.js";
-import { copyOverlayShow } from "@/js/sections/overlays/overlays.index.js";
+import { copyOverlayShow, errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { vaultActionDelete } from "@/js/services/vault/action/delete.js";
-import { vaultActionUpdate } from "@/js/services/vault/action/update.js";
+import { vaultActionIncrement, vaultActionUpdate } from "@/js/services/vault/action/update.js";
 import { vaultActionSync } from "@/js/services/vault/action/sync.js";
 import { vaultStorageReadyGet } from "@/js/services/vault/storage/ready.js";
 import { vaultRecordSanitizeList } from "@/js/services/vault/record/sanitize/list.js";
@@ -143,15 +143,16 @@ async function codesHandleOtpClick(account, card) {
   if (codeText && codeText !== "------") {
     try {
       await navigator.clipboard.writeText(codeText);
+      copyOverlayShow("Successfully Copied");
     } catch (error) {
       console.warn("Clipboard write failed:", error);
+      errorOverlayShow("Unable to Copy Code");
     }
-    copyOverlayShow("Successfully Copied");
   }
 
   if (otpTypeHotp(account)) {
     try {
-      await vaultActionUpdate(account.id, { counter: account.counter });
+      await vaultActionIncrement(account.id);
     } catch (error) {
       console.error("Failed to advance HOTP counter:", error);
     }
@@ -488,13 +489,13 @@ function codesRenderList(accounts) {
 /**
  * Updates codes view from current app state, restoring accounts when authenticated.
  */
-async function codesRender(state = appStateGet()) {
+async function codesRender(state = appStateGet(), syncedAccounts = undefined) {
   if (!state.authState) {
     codesRenderList([]);
     return;
   }
 
-  const synced = await vaultActionSync();
+  const synced = syncedAccounts !== undefined ? syncedAccounts : await vaultActionSync();
   const accounts = synced ?? vaultRecordSanitizeList(await vaultStorageReadyGet());
   codesRenderList(accounts);
 }
