@@ -31,12 +31,11 @@ body {
 
     /* Border */
     --color-border-primary: #dadce0;
-    --color-border-secondary: #ebebeb;
 }
 
 /* Dark theme — reserved for future use */
 body.theme-dark {
-    
+
     /* Brand */
     --color-brand: #176cca;
     --color-brand-active: #125aa8;
@@ -67,7 +66,6 @@ body.theme-dark {
 
     /* Border */
     --color-border-primary: #3c4043;
-    --color-border-secondary: #3c4043;
 }
 
 /* overlay/scan.css — fixed palette, not theme-aware */

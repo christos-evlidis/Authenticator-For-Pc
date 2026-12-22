@@ -1,4 +1,4 @@
-import { connectionIsUnavailable } from "@/js/services/connection.js";
+import { connectionStateUnavailable } from "@/js/services/connection/state.js";
 import {
   MANUAL_MENU_ACTIVE_CLASS,
   MANUAL_MENU_BACKDROP_SELECTOR,
@@ -22,8 +22,8 @@ import { qrMenuClose } from "@/js/sections/qr-menu/qr-menu.animations.js";
 import { userMenuClose } from "@/js/sections/user-menu/user-menu.animations.js";
 import { codesActionAdd } from "@/js/sections/codes/codes.index.js";
 import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
-import { vaultActionAddManual } from "@/js/services/vault/action/add/manual.js";
-import { vaultRecordSanitizeSecret } from "@/js/services/vault/record/sanitize/secret.js";
+import { vaultActionAddManual } from "@/js/services/vault/action.js";
+import { vaultRecordSanitizeSecret } from "@/js/services/vault/record.js";
 
 
 /** Initializes manual menu section behavior. */
@@ -89,13 +89,12 @@ function manualMenuInit() {
     event.preventDefault();
 
     const formData = new FormData(form);
-    const typeValue = String(form.querySelector('[name="type"]')?.value ?? "").toLowerCase();
-    const rawEmail = String(formData.get("email") ?? "").trim();
+    const typeValue = String(formData.get("type") ?? "").toLowerCase();
     const snapshot = {
       name: String(formData.get("name") ?? "").trim(),
       secret: String(formData.get("secret") ?? "").trim(),
-      email: rawEmail || "placeholder@example.com",
-      type: typeValue === "hotp" ? "hotp" : "totp",
+      email: String(formData.get("email") ?? "").trim(),
+      type: typeValue === MANUAL_MENU_OTP_TYPE_HOTP ? MANUAL_MENU_OTP_TYPE_HOTP : MANUAL_MENU_OTP_TYPE_TOTP,
     };
 
 
@@ -127,7 +126,7 @@ function manualMenuInit() {
 
         await manualMenuClose();
         await codesActionAdd(added);
-      } else if (!connectionIsUnavailable()) {
+      } else if (!connectionStateUnavailable()) {
         errorOverlayShow(ERROR_OVERLAY_INVALID_SECRET_MESSAGE);
       }
     } catch (err) {

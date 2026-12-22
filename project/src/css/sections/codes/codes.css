@@ -39,10 +39,6 @@
     color: inherit;
 }
 
-.app-body__view--codes-yes .app-body__content.is-hidden {
-    display: none;
-}
-
 /* ==========================================================================
    Account Card Block Base
    ========================================================================== */
@@ -247,8 +243,7 @@
 }
 
 .app-body__view--codes-yes .app-body__content .account-name[contenteditable="true"],
-.app-body__view--codes-yes .app-body__content .account-email[contenteditable="true"],
-.app-body__view--codes-yes .app-body__content .account-hotp-counter[contenteditable="true"] {
+.app-body__view--codes-yes .app-body__content .account-email[contenteditable="true"] {
     box-sizing: border-box;
     width: 100%;
     max-width: 97%;
@@ -279,29 +274,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     text-overflow: clip;
-}
-
-.app-body__view--codes-yes .app-body__content .account-hotp-counter[contenteditable="true"] {
-    width: 72px;
-    max-width: 72px;
-    min-width: 0;
-    padding: 0 10px 0 0;
-    line-height: 1;
-    justify-content: flex-end;
-    text-align: right;
-    color: var(--color-brand);
-    caret-color: var(--color-text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.app-body__view--codes-yes .app-body__content .account-hotp-counter[contenteditable="true"]:focus {
-    outline: 1px solid var(--color-border-primary);
-    box-shadow: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* ==========================================================================

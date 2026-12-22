@@ -50,10 +50,6 @@
     pointer-events: none;
 }
 
-.app-user-menu.is-hidden {
-    display: none;
-}
-
 .app-user-menu.is-open {
     visibility: visible;
     pointer-events: auto;
@@ -206,11 +202,6 @@
     color: var(--color-brand);
     pointer-events: none;
     cursor: default;
-}
-
-.app-user-menu__auth-switch-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
 }
 
 /* ==========================================================================

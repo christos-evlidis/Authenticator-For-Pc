@@ -7,7 +7,6 @@
     --header-btn-size: var(--size-btn-md);
     --header-title-size: var(--font-size-md);
     --header-btn-icon-size: var(--size-icon-md);
-    --header-actions-disabled-opacity: 0.5;
     --header-slot-height: calc(var(--header-padding-block) * 2 + var(--header-btn-size));
 }
 

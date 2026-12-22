@@ -1,19 +1,6 @@
 @import url("../tokens/color.css");
 @import url("../tokens/layout.css");
 
-.pc-auth-qr-scan-host {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    z-index: 2147483647 !important;
-    pointer-events: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    background: transparent !important;
-}
-
 .pc-auth-qr-scan-overlay {
     position: fixed;
     inset: 0;

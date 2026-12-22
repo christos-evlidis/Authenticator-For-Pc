@@ -6,8 +6,8 @@ import {
 } from "@/js/const/const.search-bar.js";
 import { codesFilter } from "@/js/sections/codes/codes.index.js";
 import { searchBarFadeIn } from "@/js/sections/search-bar/search-bar.animations.js";
-import { vaultStorageReadyGet } from "@/js/services/vault/storage/ready.js";
-import { vaultRecordSanitizeList } from "@/js/services/vault/record/sanitize/list.js";
+import { vaultStorageReadyGet } from "@/js/services/vault/storage.js";
+import { vaultRecordSanitizeList } from "@/js/services/vault/record.js";
 
 /** Updates search bar visibility based on auth state and whether accounts exist. */
 async function searchBarRender(state = appStateGet()) {

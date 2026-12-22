@@ -1,5 +1,5 @@
-import { connectionIsUnavailable } from "@/js/services/connection.js";
-import { connectionProbe, connectionWatch } from "@/js/services/connection-watch.js";
+import { connectionStateUnavailable } from "@/js/services/connection/state.js";
+import { connectionActionProbe, connectionActionWatch } from "@/js/services/connection/action.js";
 import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
 import { accountApiVerify, accountStorageClear, accountStorageGet } from "@/js/services/account/account.index.js";
@@ -11,9 +11,7 @@ import {
 import { sectionsInit } from "@/js/sections/sections.index.js";
 import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 import { scanPendingClear, scanPendingGet } from "@/js/services/scan/scan.index.js";
-import { vaultActionAddQr } from "@/js/services/vault/action/add/qr.js";
-import { vaultActionSync } from "@/js/services/vault/action/sync.js";
-import { vaultActionPurge } from "@/js/services/vault/action/purge.js";
+import { vaultActionAddQr, vaultActionPurge, vaultActionSync } from "@/js/services/vault/action.js";
 
 import { qrMenuClose, qrMenuMountOpen } from "@/js/sections/qr-menu/qr-menu.index.js";
 import { codesActionAdd, codesRender } from "@/js/sections/codes/codes.index.js";
@@ -21,7 +19,7 @@ import { codesActionAdd, codesRender } from "@/js/sections/codes/codes.index.js"
 /** Bootstraps the application: restores auth, applies shell state, and initializes sections. */
 async function appInit() {
   const authKey = await accountStorageGet();
-  connectionWatch(async (verified, currentKey) => {
+  connectionActionWatch(async (verified, currentKey) => {
     if (verified === false) {
       await accountStorageClear();
       await vaultActionPurge();
@@ -34,7 +32,7 @@ async function appInit() {
 
   if (!authKey) {
     appStateSet({ authState: false, authKey: null });
-    await connectionProbe();
+    await connectionActionProbe();
   } else {
     const verifyAuth = await accountApiVerify(authKey);
 
@@ -86,12 +84,12 @@ async function appInit() {
       errorOverlayShow(ERROR_OVERLAY_DUPLICATE_ACCOUNT_MESSAGE);
     } else if (added) {
       await codesActionAdd(added);
-    } else if (!connectionIsUnavailable()) {
+    } else if (!connectionStateUnavailable()) {
       errorOverlayShow(ERROR_OVERLAY_INVALID_QR_MESSAGE);
     }
   } else if (pendingScan && pendingScan.status === "error") {
     console.warn("[qr-scan] Scan error:", pendingScan.message);
-    if (!connectionIsUnavailable()) {
+    if (!connectionStateUnavailable()) {
       errorOverlayShow(pendingScan.message || ERROR_OVERLAY_INVALID_QR_MESSAGE);
     }
   }

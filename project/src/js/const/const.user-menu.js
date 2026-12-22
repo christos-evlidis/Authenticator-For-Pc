@@ -2,10 +2,8 @@
 export const USER_MENU_ROOT_SELECTOR = ".app-user-menu";
 export const USER_MENU_BACKDROP_SELECTOR = ".app-user-menu__backdrop";
 export const USER_MENU_PANEL_SELECTOR = ".app-user-menu__panel";
-export const USER_MENU_HEADER_SELECTOR = ".app-user-menu__header";
 export const USER_MENU_CONTENT_SELECTOR = ".app-user-menu__content";
 export const USER_MENU_ANIMATION_CONTAINER_SELECTOR = ".app-user-menu__animation-container";
-export const USER_MENU_BODY_SELECTOR = ".app-user-menu__body";
 export const USER_MENU_CLOSE_BTN_SELECTOR = ".app-user-menu__close-btn";
 export const USER_MENU_OPEN_BTN_SELECTOR = ".app-header__btn--user-menu";
 
@@ -19,8 +17,6 @@ export const USER_MENU_SIGNED_IN_VIEW_SELECTOR =
 export const USER_MENU_AUTH_BAR_SELECTOR = ".app-user-menu__auth-bar";
 export const USER_MENU_AUTH_TRACK_SELECTOR =
   ".app-user-menu__auth-switch-track";
-export const USER_MENU_AUTH_THUMB_SELECTOR =
-  ".app-user-menu__auth-switch-thumb";
 export const USER_MENU_AUTH_BTN_SELECTOR = ".app-user-menu__auth-switch-btn";
 
 export const USER_MENU_SIGN_IN_VIEW_SELECTOR =
@@ -48,10 +44,6 @@ export const USER_MENU_STATUS_SUCCESS_SELECTOR =
   ".app-user-menu__status .user-menu-status--success";
 export const USER_MENU_STATUS_ERROR_SELECTOR =
   ".app-user-menu__status .user-menu-status--error";
-export const USER_MENU_STATUS_ICON_CIRCLE_SELECTOR =
-  ".user-menu-status__icon-circle";
-export const USER_MENU_STATUS_ICON_MARK_SELECTOR =
-  ".user-menu-status__icon-mark";
 
 export const USER_MENU_AUTH_VIEW_SIGN_IN = "sign-in";
 export const USER_MENU_AUTH_VIEW_SIGN_UP = "sign-up";
@@ -60,7 +52,6 @@ export const USER_MENU_AUTH_VIEW_SIGN_UP = "sign-up";
 export const USER_MENU_HIDDEN_CLASS = "is-hidden";
 export const USER_MENU_VIEW_ACTIVE_AUTH = "is-active";
 export const USER_MENU_OPEN_CLASS = "is-open";
-export const USER_MENU_PANEL_ACTIVE_CLASS = "is-active";
 export const USER_MENU_BACKDROP_VISIBLE_CLASS = "is-backdrop-visible";
 export const USER_MENU_BACKDROP_CLOSING_CLASS = "is-backdrop-closing";
 export const USER_MENU_PANEL_MOUNTED_CLASS = "is-panel-mounted";

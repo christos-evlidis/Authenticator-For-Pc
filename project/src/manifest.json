@@ -42,13 +42,8 @@
         "css/tokens/layout.css",
         "js/const/const.scan.js",
         "js/services/scan/content/content.index.js",
-        "js/services/scan/content/overlay/create.js",
-        "js/services/scan/content/overlay/remove.js",
-        "js/services/scan/content/overlay/start.js",
-        "js/services/scan/content/overlay/state/store.js",
-        "js/services/scan/content/screenshot/load.js",
-        "js/services/scan/content/screenshot/capture.js",
-        "js/services/scan/content/screenshot/crop.js"
+        "js/services/scan/content/overlay.js",
+        "js/services/scan/content/screenshot.js"
       ],
       "matches": ["<all_urls>"]
     }

@@ -10,7 +10,6 @@ export const MESSAGES = {
   GET_PENDING: "getQrScanPending",
   CLEAR_PENDING: "clearQrScanPending",
   CANCEL: "cancelQrScan",
-  GET_SCAN_TARGET: "getScanTargetTab",
 };
 
 // Storage keys.
@@ -22,7 +21,6 @@ export const OVERLAY_CSS_PATH = "css/overlay/scan.css";
 
 // Overlay shell classes.
 export const OVERLAY_HOST_CLASS = "pc-auth-qr-scan-host";
-export const OVERLAY_HOST_STYLE_ID = "pc-auth-qr-scan-host-styles";
 export const OVERLAY_CLASS = "pc-auth-qr-scan-overlay";
 export const OVERLAY_SELECTION_CLASS = "pc-auth-qr-scan-selection";
 export const OVERLAY_INSTRUCTION_CLASS = "pc-auth-qr-scan-instruction";

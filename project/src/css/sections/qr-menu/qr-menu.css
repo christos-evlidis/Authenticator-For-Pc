@@ -32,10 +32,6 @@
     pointer-events: none;
 }
 
-.app-qr-menu.is-hidden {
-    display: none;
-}
-
 .app-qr-menu.is-open {
     visibility: visible;
     pointer-events: auto;
@@ -178,10 +174,6 @@
     font-size: var(--qr-menu-guide-font-size);
     line-height: 1.5;
     color: var(--color-text-secondary);
-}
-
-.app-qr-menu__guide-text.is-hidden {
-    display: none;
 }
 
 /* ==========================================================================

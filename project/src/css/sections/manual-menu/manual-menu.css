@@ -22,12 +22,6 @@
     --manual-menu-type-btn-padding-block: var(--size-control-padding-block);
     --manual-menu-type-btn-padding-inline: var(--size-control-padding-inline);
     --manual-menu-type-btn-size: var(--font-size-base);
-    --manual-menu-status-dot-size: var(--size-status-dot);
-    --manual-menu-status-icon-size: var(--size-status-icon);
-    --manual-menu-status-circle-stroke: 2;
-    --manual-menu-status-mark-stroke: 3;
-    --manual-menu-status-circle-dash: 151;
-    --manual-menu-status-mark-dash: 36;
 }
 
 /* ==========================================================================
@@ -44,10 +38,6 @@
     padding: var(--extension-padding);
     visibility: hidden;
     pointer-events: none;
-}
-
-.app-manual-menu.is-hidden {
-    display: none;
 }
 
 .app-manual-menu.is-open {
@@ -265,11 +255,6 @@
     color: var(--color-brand);
 }
 
-.app-manual-menu__type-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
 .app-manual-menu__submit {
     margin-top: auto;
     width: 100%;
@@ -297,83 +282,4 @@
 .app-header__btn--manual-menu.is-manual-menu-btn-active {
     background: var(--color-brand-hover);
     color: var(--color-brand-active);
-}
-
-/* ==========================================================================
-   Manual Menu Status Indicators
-   ========================================================================== */
-.app-manual-menu__status {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.app-manual-menu-status {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.app-manual-menu-status.is-hidden {
-    display: none;
-    opacity: 0;
-    visibility: hidden;
-}
-
-.app-manual-menu-status.is-shown {
-    opacity: 1;
-    visibility: visible;
-}
-
-.app-manual-menu-status--loading {
-    gap: var(--gap-md);
-}
-
-.app-manual-menu-status__dot {
-    display: block;
-    width: var(--manual-menu-status-dot-size);
-    height: var(--manual-menu-status-dot-size);
-    border-radius: var(--radius-circle);
-    background: var(--color-brand);
-}
-
-.app-manual-menu-status__icon {
-    width: var(--manual-menu-status-icon-size);
-    height: var(--manual-menu-status-icon-size);
-}
-
-.app-manual-menu-status__icon-circle {
-    stroke-width: var(--manual-menu-status-circle-stroke);
-    stroke-dasharray: var(--manual-menu-status-circle-dash);
-    stroke-dashoffset: var(--manual-menu-status-circle-dash);
-}
-
-.app-manual-menu-status__icon-mark {
-    stroke-width: var(--manual-menu-status-mark-stroke);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: var(--manual-menu-status-mark-dash);
-    stroke-dashoffset: var(--manual-menu-status-mark-dash);
-}
-
-.app-manual-menu-status--success .app-manual-menu-status__icon-circle,
-.app-manual-menu-status--success .app-manual-menu-status__icon-mark,
-.app-manual-menu-status--error .app-manual-menu-status__icon-circle,
-.app-manual-menu-status--error .app-manual-menu-status__icon-mark {
-    stroke: var(--color-brand);
-}
-
-.app-manual-menu-status--success.is-drawn .app-manual-menu-status__icon-circle,
-.app-manual-menu-status--error.is-drawn .app-manual-menu-status__icon-circle,
-.app-manual-menu-status--success.is-drawn .app-manual-menu-status__icon-mark,
-.app-manual-menu-status--error.is-drawn .app-manual-menu-status__icon-mark {
-    stroke-dashoffset: 0;
 }

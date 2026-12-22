@@ -8,12 +8,15 @@ import {
   CODES_DELETE_BTN_SELECTOR,
   CODES_EDIT_BTN_SELECTOR,
   CODES_EMAIL_SELECTOR,
+  CODES_EXIT_SPACER_CLASS,
   CODES_HIDDEN_CLASS,
   CODES_HOTP_COUNTER_SELECTOR,
+  CODES_MANUAL_ADD_SPACER_CLASS,
   CODES_NAME_SELECTOR,
   CODES_OTP_CODE_SELECTOR,
   CODES_TEMPLATE_SELECTOR,
 } from "@/js/const/const.codes.js";
+import { COPY_OVERLAY_DEFAULT_MESSAGE } from "@/js/const/const.overlays.js";
 import {
   BODY_CODES_NO_VIEW_SELECTOR,
   BODY_CODES_YES_VIEW_SELECTOR,
@@ -28,16 +31,18 @@ import {
   codesAnimationAddSpacerExpand,
   codesAnimationAddSlide,
 } from "@/js/sections/codes/codes.animations.js";
-import { otpActionGenerate } from "@/js/services/otp/action/generate.js";
+import { otpActionGenerate } from "@/js/services/otp/action.js";
 
-import { otpTypeHotp } from "@/js/services/otp/type/hotp.js";
-import { otpUtilOptions } from "@/js/services/otp/util/options.js";
+import { otpUtilHotp, otpUtilOptions } from "@/js/services/otp/util.js";
 import { copyOverlayShow, errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
-import { vaultActionDelete } from "@/js/services/vault/action/delete.js";
-import { vaultActionIncrement, vaultActionUpdate } from "@/js/services/vault/action/update.js";
-import { vaultActionSync } from "@/js/services/vault/action/sync.js";
-import { vaultStorageReadyGet } from "@/js/services/vault/storage/ready.js";
-import { vaultRecordSanitizeList } from "@/js/services/vault/record/sanitize/list.js";
+import {
+  vaultActionDelete,
+  vaultActionIncrement,
+  vaultActionSync,
+  vaultActionUpdate,
+} from "@/js/services/vault/action.js";
+import { vaultStorageReadyGet } from "@/js/services/vault/storage.js";
+import { vaultRecordSanitizeList } from "@/js/services/vault/record.js";
 import {
   SEARCH_HIDDEN_CLASS,
   SEARCH_INPUT_SELECTOR,
@@ -66,12 +71,12 @@ function codesRefreshTotp() {
 
   const cards = container.querySelectorAll(CODES_CARD_SELECTOR);
   cards.forEach((card) => {
-    const accountId = card.dataset.accountId || card.dataset.id;
+    const accountId = card.dataset.accountId;
     if (!accountId) {
       return;
     }
     const account = renderedAccountsById.get(String(accountId));
-    if (!account || otpTypeHotp(account)) {
+    if (!account || otpUtilHotp(account)) {
       return;
     }
     const otpEl = card.querySelector(CODES_OTP_CODE_SELECTOR);
@@ -101,8 +106,8 @@ function codesFilter(query = "") {
 
   cards.forEach((card) => {
     if (
-      card.classList.contains("account-block--manual-add-spacer") ||
-      card.classList.contains("account-block--exit-spacer")
+      card.classList.contains(CODES_MANUAL_ADD_SPACER_CLASS) ||
+      card.classList.contains(CODES_EXIT_SPACER_CLASS)
     ) {
       return;
     }
@@ -125,7 +130,7 @@ async function codesHandleOtpClick(account, card) {
   const otpEl = card.querySelector(CODES_OTP_CODE_SELECTOR);
   const counterEl = card.querySelector(CODES_HOTP_COUNTER_SELECTOR);
 
-  if (otpTypeHotp(account)) {
+  if (otpUtilHotp(account)) {
     const nextCounter = Number(account.counter ?? 0) + 1;
     account.counter = nextCounter;
     if (counterEl) {
@@ -143,14 +148,14 @@ async function codesHandleOtpClick(account, card) {
   if (codeText && codeText !== "------") {
     try {
       await navigator.clipboard.writeText(codeText);
-      copyOverlayShow("Successfully Copied");
+      copyOverlayShow(COPY_OVERLAY_DEFAULT_MESSAGE);
     } catch (error) {
       console.warn("Clipboard write failed:", error);
       errorOverlayShow("Unable to Copy Code");
     }
   }
 
-  if (otpTypeHotp(account)) {
+  if (otpUtilHotp(account)) {
     try {
       await vaultActionIncrement(account.id);
     } catch (error) {
@@ -168,8 +173,6 @@ function codesCreateCard(account, template) {
   if (!card) {
     return null;
   }
-
-  card.dataset.id = account.id ?? "";
 
   card.dataset.accountId = String(account.id);
   renderedAccountsById.set(String(account.id), account);
@@ -202,7 +205,7 @@ function codesCreateCard(account, template) {
 
   const counterEl = card.querySelector(CODES_HOTP_COUNTER_SELECTOR);
   if (counterEl) {
-    if (otpTypeHotp(account)) {
+    if (otpUtilHotp(account)) {
       counterEl.textContent = String(account.counter ?? 0);
       counterEl.classList.remove(CODES_HIDDEN_CLASS);
     } else {
@@ -389,10 +392,6 @@ async function codesHandleDelete(account, card) {
   }
 
   try {
-    const container = document.querySelector(CODES_CONTAINER_SELECTOR);
-    const existingCards = container ? container.querySelectorAll(CODES_CARD_SELECTOR) : [];
-    const isLastCardInUI = existingCards.length <= 1;
-
     // 1. Delete from storage and cloud via vaultActionDelete
     const remainingAccounts = await vaultActionDelete(account.id);
     if (!Array.isArray(remainingAccounts)) {
@@ -407,10 +406,7 @@ async function codesHandleDelete(account, card) {
     await codesAnimationDelete(card);
 
     // 3. Update view if all accounts were deleted
-    const safeRemaining = Array.isArray(remainingAccounts) ? remainingAccounts : null;
-    const isNoAccountsLeft = safeRemaining !== null ? safeRemaining.length === 0 : isLastCardInUI;
-
-    if (isNoAccountsLeft) {
+    if (remainingAccounts.length === 0) {
       const codesNoView = document.querySelector(BODY_CODES_NO_VIEW_SELECTOR);
       const codesYesView = document.querySelector(BODY_CODES_YES_VIEW_SELECTOR);
 
@@ -581,13 +577,13 @@ async function codesActionAdd(account) {
   // Deduplicate: if the card is already in the DOM, do not add it again
   const accountId = String(account.id);
   const escapedId = typeof CSS?.escape === "function" ? CSS.escape(accountId) : accountId.replace(/"/g, '\\"');
-  const existingCard = container.querySelector(`[data-account-id="${escapedId}"], [data-id="${escapedId}"]`);
+  const existingCard = container.querySelector(`[data-account-id="${escapedId}"]`);
   if (existingCard) {
     return;
   }
 
   const existingCards = [...container.querySelectorAll(CODES_CARD_SELECTOR)].filter(
-    (card) => !card.classList.contains("account-block--manual-add-spacer")
+    (card) => !card.classList.contains(CODES_MANUAL_ADD_SPACER_CLASS)
   );
   const isFirstCard = existingCards.length === 0;
 
@@ -628,7 +624,7 @@ async function codesActionAdd(account) {
 
   if (existingCards.length) {
     const spacer = document.createElement("li");
-    spacer.className = "account-block account-block--manual-add-spacer";
+    spacer.className = `account-block ${CODES_MANUAL_ADD_SPACER_CLASS}`;
     spacer.setAttribute("aria-hidden", "true");
     container.prepend(spacer);
 
@@ -648,6 +644,6 @@ async function codesActionAdd(account) {
 
 
 
-export { codesInit, codesRender, codesFilter, codesAnimationDelete, codesAnimationAddSpacerExpand, codesAnimationAddSlide, codesActionAdd };
+export { codesInit, codesRender, codesFilter, codesActionAdd };
 
 

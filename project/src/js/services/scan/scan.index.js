@@ -1,11 +1,10 @@
-import { messageWorker } from "./message/message.index.js";
-
 import { MESSAGES } from "../../const/const.scan.js";
+import { scanMessageWorker } from "./message.js";
 
 /** Starts a QR scan on the active tab via the service worker. */
 async function scanStart() {
   try {
-    return await messageWorker({ action: MESSAGES.START });
+    return await scanMessageWorker({ action: MESSAGES.START });
   } catch (error) {
     console.warn("[scan] scanStart failed", error);
     throw error;
@@ -15,7 +14,7 @@ async function scanStart() {
 /** Cancels an in-progress scan and clears pending state. */
 async function scanCancel() {
   try {
-    return await messageWorker({ action: MESSAGES.CANCEL });
+    return await scanMessageWorker({ action: MESSAGES.CANCEL });
   } catch (error) {
     console.warn("[scan] scanCancel failed", error);
     throw error;
@@ -25,7 +24,7 @@ async function scanCancel() {
 /** Reads the pending QR scan result from session storage. */
 async function scanPendingGet() {
   try {
-    return await messageWorker(
+    return await scanMessageWorker(
       { action: MESSAGES.GET_PENDING },
       { orError: false },
     );
@@ -38,7 +37,7 @@ async function scanPendingGet() {
 /** Clears the pending QR scan session entry. */
 async function scanPendingClear() {
   try {
-    return await messageWorker({ action: MESSAGES.CLEAR_PENDING });
+    return await scanMessageWorker({ action: MESSAGES.CLEAR_PENDING });
   } catch (error) {
     console.warn("[scan] scanPendingClear failed", error);
     throw error;

@@ -41,7 +41,6 @@ import {
   USER_MENU_SIGNED_IN_VIEW_SELECTOR,
   USER_MENU_SLIDE_MS,
   USER_MENU_STATUS_ERROR_SELECTOR,
-  USER_MENU_STATUS_ICON_MARK_SELECTOR,
   USER_MENU_STATUS_LOADING_SELECTOR,
   USER_MENU_STATUS_SUCCESS_SELECTOR,
 } from "@/js/const/const.user-menu.js";
@@ -105,29 +104,8 @@ async function userMenuClose() {
 
 let isAuthAnimating = false;
 
-/** Runs the full sign-in / sign-up / sign-out panel animation sequence. */
-async function userMenuAuthAnimation(authAction, onRestore) {
-  if (isAuthAnimating) {
-    return false;
-  }
-  const root = document.querySelector(USER_MENU_ROOT_SELECTOR);
-  const panel = document.querySelector(USER_MENU_PANEL_SELECTOR);
-  const content = document.querySelector(USER_MENU_CONTENT_SELECTOR);
-  const animationContainer = document.querySelector(USER_MENU_ANIMATION_CONTAINER_SELECTOR);
-  const loadingStatus = document.querySelector(USER_MENU_STATUS_LOADING_SELECTOR);
-  const successStatus = document.querySelector(USER_MENU_STATUS_SUCCESS_SELECTOR);
-  const errorStatus = document.querySelector(USER_MENU_STATUS_ERROR_SELECTOR);
-
-  if (!root || !panel || !content || !animationContainer || !loadingStatus || !successStatus || !errorStatus) {
-    return false;
-  }
-
-  isAuthAnimating = true;
-  const statusElements = [loadingStatus, successStatus, errorStatus];
-  let statusIndex = 0;
-  try {
-  for (statusIndex = 0; statusIndex < statusElements.length; statusIndex += 1) {
-    const status = statusElements[statusIndex];
+function resetAuthAnimationState(root, panel, animationContainer, statusElements) {
+  for (const status of statusElements) {
     status.classList.add(USER_MENU_HIDDEN_CLASS);
     status.classList.remove(
       USER_MENU_AUTH_DOTS_FADE_IN_CLASS,
@@ -151,6 +129,29 @@ async function userMenuAuthAnimation(authAction, onRestore) {
     USER_MENU_AUTH_VISIBLE_CLASS,
     ...USER_MENU_AUTH_PHASE_CLASSES,
   );
+}
+
+/** Runs the full sign-in / sign-up / sign-out panel animation sequence. */
+async function userMenuAuthAnimation(authAction, onRestore) {
+  if (isAuthAnimating) {
+    return false;
+  }
+  const root = document.querySelector(USER_MENU_ROOT_SELECTOR);
+  const panel = document.querySelector(USER_MENU_PANEL_SELECTOR);
+  const content = document.querySelector(USER_MENU_CONTENT_SELECTOR);
+  const animationContainer = document.querySelector(USER_MENU_ANIMATION_CONTAINER_SELECTOR);
+  const loadingStatus = document.querySelector(USER_MENU_STATUS_LOADING_SELECTOR);
+  const successStatus = document.querySelector(USER_MENU_STATUS_SUCCESS_SELECTOR);
+  const errorStatus = document.querySelector(USER_MENU_STATUS_ERROR_SELECTOR);
+
+  if (!root || !panel || !content || !animationContainer || !loadingStatus || !successStatus || !errorStatus) {
+    return false;
+  }
+
+  isAuthAnimating = true;
+  const statusElements = [loadingStatus, successStatus, errorStatus];
+  try {
+  resetAuthAnimationState(root, panel, animationContainer, statusElements);
 
   const circleDuration = Math.round(USER_MENU_AUTH_RESULT_DRAW_MS * 0.45);
   const markDuration = USER_MENU_AUTH_RESULT_DRAW_MS - circleDuration;
@@ -278,31 +279,7 @@ async function userMenuAuthAnimation(authAction, onRestore) {
   return authResult;
   } finally {
     isAuthAnimating = false;
-    root.classList.remove(USER_MENU_AUTH_LOCKED_CLASS);
-    panel.classList.remove(
-      USER_MENU_AUTH_RUNNING_CLASS,
-      USER_MENU_AUTH_CONTENT_HIDDEN_CLASS,
-      USER_MENU_AUTH_RESTORE_FADE_CLASS,
-    );
-
-    animationContainer.classList.remove(
-      USER_MENU_AUTH_VISIBLE_CLASS,
-      ...USER_MENU_AUTH_PHASE_CLASSES,
-    );
-
-    for (statusIndex = 0; statusIndex < statusElements.length; statusIndex += 1) {
-      const status = statusElements[statusIndex];
-      status.classList.add(USER_MENU_HIDDEN_CLASS);
-      status.classList.remove(
-        USER_MENU_AUTH_DOTS_FADE_IN_CLASS,
-        USER_MENU_AUTH_DOTS_FADE_OUT_CLASS,
-        USER_MENU_AUTH_DOTS_RUN_CLASS,
-        USER_MENU_AUTH_RESULT_DRAW_CLASS,
-        USER_MENU_AUTH_RESULT_FADE_OUT_CLASS,
-        "is-animating",
-        "is-drawn",
-      );
-    }
+    resetAuthAnimationState(root, panel, animationContainer, statusElements);
   }
 }
 

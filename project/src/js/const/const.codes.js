@@ -22,7 +22,5 @@ export const CODES_IS_MANUAL_ADD_SLIDE_PENDING_CLASS = "is-manual-add-slide-pend
 export const CODES_IS_MANUAL_ADD_SLIDE_ACTIVE_CLASS = "is-manual-add-slide-active";
 
 // Animation timing
-export const CODES_DELETE_POOF_MS = 1000;
 export const CODES_DELETE_POOF_SHRINK_MS = 250;
 export const CODES_SLIDE_MS = 250;
-

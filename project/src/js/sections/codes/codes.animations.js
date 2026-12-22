@@ -3,6 +3,10 @@ import {
   CODES_COLLAPSING_CLASS,
   CODES_DELETE_POOF_SHRINK_MS,
   CODES_EXIT_SPACER_CLASS,
+  CODES_IS_EXPANDING_CLASS,
+  CODES_IS_MANUAL_ADD_SLIDE_ACTIVE_CLASS,
+  CODES_IS_MANUAL_ADD_SLIDE_CLASS,
+  CODES_IS_MANUAL_ADD_SLIDE_PENDING_CLASS,
   CODES_POOF_EXIT_CLASS,
   CODES_SLIDE_MS,
 } from "@/js/const/const.codes.js";
@@ -64,7 +68,6 @@ async function codesAnimationDelete(card) {
   card.remove();
 }
 
-
 /**
  * Expands a temporary spacer element to smoothly push existing cards down.
  */
@@ -98,17 +101,15 @@ function codesAnimationAddSpacerExpand(spacer, durationMs = CODES_SLIDE_MS) {
       }
     };
 
-
     spacer.addEventListener("transitionend", onTransitionEnd);
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        spacer.classList.add("is-expanding");
+        spacer.classList.add(CODES_IS_EXPANDING_CLASS);
       });
     });
   });
 }
-
 
 /**
  * Slides a newly inserted card in from the top.
@@ -125,9 +126,9 @@ function codesAnimationAddSlide(card, durationMs = CODES_SLIDE_MS) {
       window.clearTimeout(fallbackId);
       card.removeEventListener("animationend", onAnimationEnd);
       card.classList.remove(
-        "is-manual-add-slide",
-        "is-manual-add-slide-pending",
-        "is-manual-add-slide-active"
+        CODES_IS_MANUAL_ADD_SLIDE_CLASS,
+        CODES_IS_MANUAL_ADD_SLIDE_PENDING_CLASS,
+        CODES_IS_MANUAL_ADD_SLIDE_ACTIVE_CLASS,
       );
       resolve();
     };
@@ -144,16 +145,18 @@ function codesAnimationAddSlide(card, durationMs = CODES_SLIDE_MS) {
     };
 
     card.addEventListener("animationend", onAnimationEnd);
-    card.classList.add("is-manual-add-slide", "is-manual-add-slide-pending");
+    card.classList.add(
+      CODES_IS_MANUAL_ADD_SLIDE_CLASS,
+      CODES_IS_MANUAL_ADD_SLIDE_PENDING_CLASS,
+    );
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        card.classList.remove("is-manual-add-slide-pending");
-        card.classList.add("is-manual-add-slide-active");
+        card.classList.remove(CODES_IS_MANUAL_ADD_SLIDE_PENDING_CLASS);
+        card.classList.add(CODES_IS_MANUAL_ADD_SLIDE_ACTIVE_CLASS);
       });
     });
   });
 }
 
 export { codesAnimationDelete, codesAnimationAddSpacerExpand, codesAnimationAddSlide };
-

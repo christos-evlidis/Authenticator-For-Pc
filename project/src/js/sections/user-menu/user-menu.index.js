@@ -8,6 +8,16 @@ import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 
 let userMenuAuthView = USER_MENU_AUTH_VIEW_SIGN_IN;
 
+async function flashActionSuccess(button) {
+  if (button.classList.contains(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS)) {
+    return;
+  }
+  button.classList.add(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS);
+  await new Promise((resolve) => setTimeout(resolve, USER_MENU_ACCOUNT_ACTION_SUCCESS_HOLD_MS));
+  button.classList.remove(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS);
+  await new Promise((resolve) => setTimeout(resolve, USER_MENU_ACCOUNT_ACTION_FADE_MS));
+}
+
 /** Initializes user menu section behavior. */
 function userMenuInit() {
   const root = document.querySelector(USER_MENU_ROOT_SELECTOR);
@@ -28,6 +38,17 @@ function userMenuInit() {
   const copyButton = document.querySelector(USER_MENU_ACCOUNT_COPY_BTN_SELECTOR);
   const downloadButton = document.querySelector(USER_MENU_ACCOUNT_DOWNLOAD_BTN_SELECTOR);
   const accountInput = document.querySelector(USER_MENU_ACCOUNT_FIELD_SIGNED_IN_SELECTOR);
+
+  const renderAuthTabs = () => {
+    authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_IN_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_IN);
+    authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_UP_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_UP);
+    signInView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_IN);
+    signUpView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_UP);
+    authButtons.forEach((button) => {
+      button.classList.toggle(USER_MENU_VIEW_ACTIVE_AUTH, button.dataset.view === userMenuAuthView);
+    });
+  };
+
   const syncAuthView = ({ authState, authKey }) => {
     if (authState) {
       signedOutView?.classList.add(USER_MENU_HIDDEN_CLASS);
@@ -43,16 +64,7 @@ function userMenuInit() {
       if (accountInput) {
         accountInput.value = "";
       }
-
-      authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_IN_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_IN);
-      authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_UP_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_UP);
-
-      signInView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_IN);
-      signUpView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_UP);
-
-      authButtons.forEach((button) => {
-        button.classList.toggle(USER_MENU_VIEW_ACTIVE_AUTH, button.dataset.view === userMenuAuthView);
-      });
+      renderAuthTabs();
     }
   };
 
@@ -61,17 +73,9 @@ function userMenuInit() {
 
   signInForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
-
     await userMenuAuthAnimation(() => accountActionSignIn(signInInput?.value ?? ""), async () => {
       const signedInKey = await accountStorageGet();
       appStateSet({ authState: true, authKey: signedInKey });
-
-      signedOutView?.classList.add(USER_MENU_HIDDEN_CLASS);
-      signedInView?.classList.remove(USER_MENU_HIDDEN_CLASS);
-      authBar?.classList.add(USER_MENU_HIDDEN_CLASS);
-      if (accountInput) {
-        accountInput.value = signedInKey ?? "";
-      }
     });
   });
 
@@ -85,13 +89,6 @@ function userMenuInit() {
       async () => {
         const signedUpKey = await accountStorageGet();
         appStateSet({ authState: true, authKey: signedUpKey });
-
-        signedOutView?.classList.add(USER_MENU_HIDDEN_CLASS);
-        signedInView?.classList.remove(USER_MENU_HIDDEN_CLASS);
-        authBar?.classList.add(USER_MENU_HIDDEN_CLASS);
-        if (accountInput) {
-          accountInput.value = signedUpKey ?? "";
-        }
       },
     );
     if (signUpResult?.authKey && !signUpResult.persisted) {
@@ -103,22 +100,8 @@ function userMenuInit() {
   });
 
   logoutButton?.addEventListener("click", async () => {
-    await userMenuAuthAnimation(() => accountActionSignOut(), async () => {
+    await userMenuAuthAnimation(() => accountActionSignOut(), () => {
       appStateSet({ authState: false, authKey: null });
-
-      signedInView?.classList.add(USER_MENU_HIDDEN_CLASS);
-      signedOutView?.classList.remove(USER_MENU_HIDDEN_CLASS);
-      authBar?.classList.remove(USER_MENU_HIDDEN_CLASS);
-
-      authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_IN_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_IN);
-      authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_UP_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_UP);
-
-      signInView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_IN);
-      signUpView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_UP);
-
-      authButtons.forEach((button) => {
-        button.classList.toggle(USER_MENU_VIEW_ACTIVE_AUTH, button.dataset.view === userMenuAuthView);
-      });
     });
   });
 
@@ -134,14 +117,7 @@ function userMenuInit() {
       return;
     }
 
-    if (copyButton.classList.contains(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS)) {
-      return;
-    }
-
-    copyButton.classList.add(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS);
-    await new Promise((resolve) => setTimeout(resolve, USER_MENU_ACCOUNT_ACTION_SUCCESS_HOLD_MS));
-    copyButton.classList.remove(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS);
-    await new Promise((resolve) => setTimeout(resolve, USER_MENU_ACCOUNT_ACTION_FADE_MS));
+    await flashActionSuccess(copyButton);
   });
 
   downloadButton?.addEventListener("click", async () => {
@@ -158,14 +134,7 @@ function userMenuInit() {
     link.click();
     URL.revokeObjectURL(url);
 
-    if (downloadButton.classList.contains(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS)) {
-      return;
-    }
-
-    downloadButton.classList.add(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS);
-    await new Promise((resolve) => setTimeout(resolve, USER_MENU_ACCOUNT_ACTION_SUCCESS_HOLD_MS));
-    downloadButton.classList.remove(USER_MENU_ACCOUNT_ACTION_SUCCESS_CLASS);
-    await new Promise((resolve) => setTimeout(resolve, USER_MENU_ACCOUNT_ACTION_FADE_MS));
+    await flashActionSuccess(downloadButton);
   });
 
   authButtons.forEach((button) => {
@@ -176,16 +145,7 @@ function userMenuInit() {
       }
 
       userMenuAuthView = view;
-
-      authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_IN_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_IN);
-      authTrack?.classList.toggle(USER_MENU_AUTH_SIGN_UP_CLASS, userMenuAuthView === USER_MENU_AUTH_VIEW_SIGN_UP);
-
-      signInView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_IN);
-      signUpView?.classList.toggle(USER_MENU_HIDDEN_CLASS, userMenuAuthView !== USER_MENU_AUTH_VIEW_SIGN_UP);
-
-      authButtons.forEach((authButton) => {
-        authButton.classList.toggle(USER_MENU_VIEW_ACTIVE_AUTH, authButton.dataset.view === userMenuAuthView);
-      });
+      renderAuthTabs();
     });
   });
 
