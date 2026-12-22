@@ -9,8 +9,8 @@ import {
   OVERLAY_SELECTING_CLASS,
   OVERLAY_SELECTION_CLASS,
   UNSUPPORTED_PAGE_ERROR,
-} from "../../../const/const.scan.js";
-import { contentScreenshotCapture } from "./screenshot.js";
+} from "../../const/const.scan.js";
+import { scanScreenshotCapture } from "./screenshot.js";
 
 const SCAN_SEL_LEFT_VAR = "--scan-sel-left";
 const SCAN_SEL_TOP_VAR = "--scan-sel-top";
@@ -21,7 +21,7 @@ const SCAN_CLIP_PATH_VAR = "--scan-clip-path";
 let overlayTeardown = null;
 
 /** Creates and mounts the QR scan overlay in the page DOM. */
-function contentOverlayCreate() {
+function scanOverlayCreate() {
   const bodyStyle = getComputedStyle(document.body);
   const mountParent =
     bodyStyle.transform !== "none" ||
@@ -72,7 +72,7 @@ function contentOverlayCreate() {
 }
 
 /** Removes the QR scan overlay and optionally notifies cancellation. */
-function contentOverlayRemove({ notifyCancel = false } = {}) {
+function scanOverlayRemove({ notifyCancel = false } = {}) {
   overlayTeardown?.();
   overlayTeardown = null;
   document.querySelector(`.${OVERLAY_HOST_CLASS}`)?.remove();
@@ -83,23 +83,22 @@ function contentOverlayRemove({ notifyCancel = false } = {}) {
 }
 
 /** Starts the QR scan overlay and handles selection pointer events. */
-function contentOverlayStart() {
-  contentOverlayRemove();
+function scanOverlayStart() {
+  scanOverlayRemove();
 
-  const { overlay, selectionBox } = contentOverlayCreate();
+  const { overlay, selectionBox } = scanOverlayCreate();
   let startX = 0;
   let startY = 0;
   let isSelecting = false;
 
-  const onCancel = () => contentOverlayRemove({ notifyCancel: true });
+  const onCancel = () => scanOverlayRemove({ notifyCancel: true });
 
   const onComplete = async (selection) => {
-    // Remove overlay before capturing so the dimmed backdrop is never in the screenshot.
-    contentOverlayRemove();
+    scanOverlayRemove();
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
     try {
-      const cropped = await contentScreenshotCapture(selection);
+      const cropped = await scanScreenshotCapture(selection);
 
       await chrome.runtime.sendMessage({
         action: MESSAGES.SCAN_QR_CODE,
@@ -108,7 +107,7 @@ function contentOverlayStart() {
         height: cropped.height,
       });
     } catch (error) {
-      console.warn("[scan-content] contentOverlayStart capture failed", error);
+      console.warn("[scan-content] scanOverlayStart capture failed", error);
 
       const message =
         error instanceof Error ? error.message : UNSUPPORTED_PAGE_ERROR;
@@ -238,4 +237,4 @@ function contentOverlayStart() {
   };
 }
 
-export { contentOverlayCreate, contentOverlayRemove, contentOverlayStart };
+export { scanOverlayCreate, scanOverlayRemove, scanOverlayStart };

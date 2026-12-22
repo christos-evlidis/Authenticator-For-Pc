@@ -1,12 +1,12 @@
-import { MESSAGES, START_FAILED_ERROR } from "../../../const/const.scan.js";
-import { scanMessageContent } from "../message.js";
-import { workerDecodeQr } from "./decode.js";
+import { MESSAGES, START_FAILED_ERROR } from "@/js/const/const.scan.js";
+import { scanDecodeQr } from "@/js/services/scan/decode.js";
+import { scanMessageContent } from "@/js/services/scan/message.js";
 import {
-  workerStoragePendingClear,
-  workerStorageStoreFailure,
-  workerStorageStoreSuccess,
-} from "./storage.js";
-import { workerTabCapture, workerTabInject, workerTabResolve } from "./tab.js";
+  scanStoragePendingClear,
+  scanStorageStoreFailure,
+  scanStorageStoreSuccess,
+} from "@/js/services/scan/storage.js";
+import { scanTabCapture, scanTabInject, scanTabResolve } from "@/js/services/scan/tab.js";
 
 function formatStartError(err) {
   const message = err instanceof Error ? err.message : String(err ?? "");
@@ -14,14 +14,14 @@ function formatStartError(err) {
 }
 
 /** Injects the content script and opens the scan overlay on the target tab. */
-async function workerHandleStart() {
+async function scanHandleStart() {
   try {
-    const { tab, error } = await workerTabResolve();
+    const { tab, error } = await scanTabResolve();
     if (!tab) {
       return { success: false, error };
     }
 
-    const injected = await workerTabInject(tab.id);
+    const injected = await scanTabInject(tab.id);
     if (!injected.ok) {
       return { success: false, error: formatStartError(injected.error) };
     }
@@ -35,25 +35,25 @@ async function workerHandleStart() {
 
     return { success: true };
   } catch (error) {
-    console.warn("[scan-handle] workerHandleStart failed", error);
+    console.warn("[scan-handle] scanHandleStart failed", error);
     throw error;
   }
 }
 
 /** Captures a screenshot of the sender tab (or resolved scan target tab). */
-async function workerHandleCapture(senderTab = null) {
+async function scanHandleCapture(senderTab = null) {
   try {
     let tab = senderTab;
     let error = null;
     if (!tab || tab.windowId == null) {
-      ({ tab, error } = await workerTabResolve());
+      ({ tab, error } = await scanTabResolve());
     }
 
     if (!tab) {
       return { success: false, error };
     }
 
-    const imageData = await workerTabCapture(tab.windowId);
+    const imageData = await scanTabCapture(tab.windowId);
 
     if (!imageData) {
       return { success: false, error: START_FAILED_ERROR };
@@ -61,40 +61,40 @@ async function workerHandleCapture(senderTab = null) {
 
     return { success: true, imageData };
   } catch (error) {
-    console.warn("[scan-handle] workerHandleCapture failed", error);
+    console.warn("[scan-handle] scanHandleCapture failed", error);
     return { success: false, error: formatStartError(error) };
   }
 }
 
 /** Decodes a QR code from the selected image region and stores the result. */
-async function workerHandleSelection(message) {
+async function scanHandleSelection(message) {
   try {
     if (message.error) {
-      await workerStorageStoreFailure(message.error);
+      await scanStorageStoreFailure(message.error);
       return { success: true };
     }
 
-    const result = workerDecodeQr(
+    const result = scanDecodeQr(
       message.imageData,
       message.width,
       message.height,
     );
 
     if (result) {
-      await workerStorageStoreSuccess(result.data);
+      await scanStorageStoreSuccess(result.data);
     } else {
-      await workerStorageStoreFailure("No QR code found in the selected area.");
+      await scanStorageStoreFailure("No QR code found in the selected area.");
     }
 
     return { success: true };
   } catch (error) {
-    console.warn("[scan-handle] workerHandleSelection failed", error);
+    console.warn("[scan-handle] scanHandleSelection failed", error);
     throw error;
   }
 }
 
 /** Aborts an in-progress scan and clears pending storage. */
-async function workerHandleAbort(options = {}) {
+async function scanHandleAbort(options = {}) {
   try {
     const { removeTabOverlay = false, tabId = null } = options;
 
@@ -105,7 +105,7 @@ async function workerHandleAbort(options = {}) {
         targetTabId = stored?.activeScanTabId ?? null;
       }
       if (targetTabId == null) {
-        const { tab } = await workerTabResolve();
+        const { tab } = await scanTabResolve();
         targetTabId = tab?.id ?? null;
       }
 
@@ -115,18 +115,18 @@ async function workerHandleAbort(options = {}) {
     }
 
     await chrome.storage?.session?.remove?.("activeScanTabId").catch(() => {});
-    await workerStoragePendingClear();
+    await scanStoragePendingClear();
 
     return { success: true };
   } catch (error) {
-    console.warn("[scan-handle] workerHandleAbort failed", error);
+    console.warn("[scan-handle] scanHandleAbort failed", error);
     throw error;
   }
 }
 
 export {
-  workerHandleAbort,
-  workerHandleCapture,
-  workerHandleSelection,
-  workerHandleStart,
+  scanHandleAbort,
+  scanHandleCapture,
+  scanHandleSelection,
+  scanHandleStart,
 };

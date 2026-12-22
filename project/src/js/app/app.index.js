@@ -2,7 +2,8 @@ import { connectionStateUnavailable } from "@/js/services/connection/state.js";
 import { connectionActionProbe, connectionActionWatch } from "@/js/services/connection/action.js";
 import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
-import { accountApiVerify, accountStorageClear, accountStorageGet } from "@/js/services/account/account.index.js";
+import { accountApiVerify } from "@/js/services/account/api.js";
+import { accountStorageClear, accountStorageGet } from "@/js/services/account/storage.js";
 import { appStateGet, appStateSet } from "@/js/app/app.state.js";
 import {
   ERROR_OVERLAY_DUPLICATE_ACCOUNT_MESSAGE,
@@ -10,7 +11,7 @@ import {
 } from "@/js/const/const.overlays.js";
 import { sectionsInit } from "@/js/sections/sections.index.js";
 import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
-import { scanPendingClear, scanPendingGet } from "@/js/services/scan/scan.index.js";
+import { scanActionPendingClear, scanActionPendingGet } from "@/js/services/scan/action.js";
 import { vaultActionAddQr, vaultActionPurge, vaultActionSync } from "@/js/services/vault/action.js";
 
 import { qrMenuClose, qrMenuMountOpen } from "@/js/sections/qr-menu/qr-menu.index.js";
@@ -50,9 +51,9 @@ async function appInit() {
   // Check if there is a pending QR scan from the background
   let pendingScan = null;
   try {
-    pendingScan = await scanPendingGet();
+    pendingScan = await scanActionPendingGet();
     if (pendingScan) {
-      await scanPendingClear();
+      await scanActionPendingClear();
     }
   } catch (error) {
     console.warn("[appInit] Error reading pending QR scan:", error);

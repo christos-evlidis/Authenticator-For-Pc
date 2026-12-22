@@ -1,47 +1,47 @@
-import { MESSAGES } from "../../const/const.scan.js";
-import { scanMessageWorker } from "./message.js";
+import { MESSAGES } from "@/js/const/const.scan.js";
+import { scanMessageWorker } from "@/js/services/scan/message.js";
 
 /** Starts a QR scan on the active tab via the service worker. */
-async function scanStart() {
+async function scanActionStart() {
   try {
     return await scanMessageWorker({ action: MESSAGES.START });
   } catch (error) {
-    console.warn("[scan] scanStart failed", error);
+    console.warn("[scan] scanActionStart failed", error);
     throw error;
   }
 }
 
 /** Cancels an in-progress scan and clears pending state. */
-async function scanCancel() {
+async function scanActionCancel() {
   try {
     return await scanMessageWorker({ action: MESSAGES.CANCEL });
   } catch (error) {
-    console.warn("[scan] scanCancel failed", error);
+    console.warn("[scan] scanActionCancel failed", error);
     throw error;
   }
 }
 
 /** Reads the pending QR scan result from session storage. */
-async function scanPendingGet() {
+async function scanActionPendingGet() {
   try {
     return await scanMessageWorker(
       { action: MESSAGES.GET_PENDING },
       { orError: false },
     );
   } catch (error) {
-    console.warn("[scan] scanPendingGet failed", error);
+    console.warn("[scan] scanActionPendingGet failed", error);
     throw error;
   }
 }
 
 /** Clears the pending QR scan session entry. */
-async function scanPendingClear() {
+async function scanActionPendingClear() {
   try {
     return await scanMessageWorker({ action: MESSAGES.CLEAR_PENDING });
   } catch (error) {
-    console.warn("[scan] scanPendingClear failed", error);
+    console.warn("[scan] scanActionPendingClear failed", error);
     throw error;
   }
 }
 
-export { scanCancel, scanPendingClear, scanPendingGet, scanStart };
+export { scanActionCancel, scanActionPendingClear, scanActionPendingGet, scanActionStart };

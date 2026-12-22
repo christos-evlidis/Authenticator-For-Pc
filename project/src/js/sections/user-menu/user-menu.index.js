@@ -3,7 +3,8 @@ import { USER_MENU_ACCOUNT_COPY_BTN_SELECTOR, USER_MENU_ACCOUNT_DOWNLOAD_BTN_SEL
 import { manualMenuClose } from "@/js/sections/manual-menu/manual-menu.animations.js";
 import { qrMenuClose } from "@/js/sections/qr-menu/qr-menu.animations.js";
 import { userMenuAuthAnimation, userMenuClose, userMenuOpen } from "@/js/sections/user-menu/user-menu.animations.js";
-import { accountActionSignIn, accountActionSignOut, accountActionSignUp, accountStorageGet } from "@/js/services/account/account.index.js";
+import { accountActionSignIn, accountActionSignOut, accountActionSignUp } from "@/js/services/account/action.js";
+import { accountStorageGet } from "@/js/services/account/storage.js";
 import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
 
 let userMenuAuthView = USER_MENU_AUTH_VIEW_SIGN_IN;

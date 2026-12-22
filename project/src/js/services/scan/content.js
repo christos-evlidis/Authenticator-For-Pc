@@ -1,10 +1,10 @@
-import { MESSAGES } from "../../../const/const.scan.js";
-import { contentOverlayRemove, contentOverlayStart } from "./overlay.js";
+import { MESSAGES } from "../../const/const.scan.js";
+import { scanOverlayRemove, scanOverlayStart } from "./overlay.js";
 
 let isInitialized = false;
 
 /** Registers content-script listeners for scan overlay messages. */
-function contentScriptInit() {
+function scanContentInit() {
   if (isInitialized) {
     return;
   }
@@ -16,13 +16,13 @@ function contentScriptInit() {
     }
 
     if (message.action === MESSAGES.CANCEL_OVERLAY) {
-      contentOverlayRemove();
+      scanOverlayRemove();
       sendResponse({ success: true });
       return false;
     }
 
     if (message.action === MESSAGES.START_OVERLAY) {
-      contentOverlayStart();
+      scanOverlayStart();
       sendResponse({ success: true });
       return false;
     }
@@ -31,6 +31,6 @@ function contentScriptInit() {
   });
 }
 
-contentScriptInit();
+scanContentInit();
 
-export { contentScriptInit };
+export { scanContentInit };

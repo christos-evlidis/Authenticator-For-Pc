@@ -1,9 +1,9 @@
-import { MESSAGES, UNSUPPORTED_PAGE_ERROR } from "../../../const/const.scan.js";
+import { MESSAGES, UNSUPPORTED_PAGE_ERROR } from "../../const/const.scan.js";
 
 const MAX_DECODE_DIMENSION = 1024;
 
 /** Loads a screenshot data URL into an Image element. */
-function contentScreenshotLoad(dataUrl) {
+function scanScreenshotLoad(dataUrl) {
   const img = new Image();
 
   return new Promise((resolve, reject) => {
@@ -14,7 +14,7 @@ function contentScreenshotLoad(dataUrl) {
 }
 
 /** Crops an image to the selection rectangle using actual bitmap scale and bounded output size. */
-function contentScreenshotCrop(img, selection) {
+function scanScreenshotCrop(img, selection) {
   const scaleX = window.innerWidth > 0 ? img.naturalWidth / window.innerWidth : (window.devicePixelRatio || 1);
   const scaleY = window.innerHeight > 0 ? img.naturalHeight / window.innerHeight : (window.devicePixelRatio || 1);
 
@@ -53,7 +53,7 @@ function contentScreenshotCrop(img, selection) {
 }
 
 /** Captures the visible tab and crops it to the given selection. */
-async function contentScreenshotCapture(selection) {
+async function scanScreenshotCapture(selection) {
   try {
     const response = await chrome.runtime.sendMessage({
       action: MESSAGES.CAPTURE_TAB,
@@ -63,13 +63,13 @@ async function contentScreenshotCapture(selection) {
       throw new Error(response?.error || UNSUPPORTED_PAGE_ERROR);
     }
 
-    const img = await contentScreenshotLoad(response.imageData);
+    const img = await scanScreenshotLoad(response.imageData);
 
-    return contentScreenshotCrop(img, selection);
+    return scanScreenshotCrop(img, selection);
   } catch (error) {
-    console.warn("[scan-content] contentScreenshotCapture failed", error);
+    console.warn("[scan-content] scanScreenshotCapture failed", error);
     throw error;
   }
 }
 
-export { contentScreenshotCapture, contentScreenshotCrop, contentScreenshotLoad };
+export { scanScreenshotCapture, scanScreenshotCrop, scanScreenshotLoad };

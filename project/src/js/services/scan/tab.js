@@ -1,7 +1,7 @@
-import { CONTENT_INDEX_PATH } from "../../../const/const.scan.js";
+import { CONTENT_SCRIPT_PATH } from "@/js/const/const.scan.js";
 
 /** Resolves the best scannable tab for QR scanning. */
-async function workerTabResolve() {
+async function scanTabResolve() {
   try {
     let detectedUrl = "(no tab found)";
 
@@ -92,7 +92,7 @@ async function workerTabResolve() {
         }
       }
     } catch (error) {
-      console.warn("[scan-tab] workerTabResolve normalWindows query failed", error);
+      console.warn("[scan-tab] scanTabResolve normalWindows query failed", error);
     }
 
     try {
@@ -105,7 +105,7 @@ async function workerTabResolve() {
         return { tab, detectedUrl: tab.url || tab.pendingUrl || detectedUrl || "" };
       }
     } catch (error) {
-      console.warn("[scan-tab] workerTabResolve lastFocusedTab query failed", error);
+      console.warn("[scan-tab] scanTabResolve lastFocusedTab query failed", error);
     }
 
     try {
@@ -117,7 +117,7 @@ async function workerTabResolve() {
         }
       }
     } catch (error) {
-      console.warn("[scan-tab] workerTabResolve activeTabs query failed", error);
+      console.warn("[scan-tab] scanTabResolve activeTabs query failed", error);
     }
 
     console.warn("[scan-tab] no scannable tab; last detected URL:", detectedUrl);
@@ -128,31 +128,31 @@ async function workerTabResolve() {
       detectedUrl,
     };
   } catch (error) {
-    console.warn("[scan-tab] workerTabResolve failed", error);
+    console.warn("[scan-tab] scanTabResolve failed", error);
     throw error;
   }
 }
 
 /** Injects the scan content script into a tab if not already loaded. */
-async function workerTabInject(tabId) {
+async function scanTabInject(tabId) {
   try {
     const [result] = await chrome.scripting.executeScript({
       target: { tabId },
-      func: async (contentIndexPath) => {
+      func: async (contentPath) => {
         if (window.pcAuthQrScanLoaded) {
           return true;
         }
 
-        const { contentScriptInit } = await import(
-          chrome.runtime.getURL(contentIndexPath)
+        const { scanContentInit } = await import(
+          chrome.runtime.getURL(contentPath)
         );
 
-        contentScriptInit();
+        scanContentInit();
         window.pcAuthQrScanLoaded = true;
 
         return true;
       },
-      args: [CONTENT_INDEX_PATH],
+      args: [CONTENT_SCRIPT_PATH],
     });
 
     if (result?.result === true) {
@@ -164,18 +164,18 @@ async function workerTabInject(tabId) {
       error: new Error("Content script did not initialize"),
     };
   } catch (error) {
-    console.warn("[scan-tab] workerTabInject failed", error);
+    console.warn("[scan-tab] scanTabInject failed", error);
     return { ok: false, error };
   }
 }
 
 /** Captures the visible tab in a window as a PNG data URL. */
-function workerTabCapture(windowId) {
+function scanTabCapture(windowId) {
   return new Promise((resolve) => {
     chrome.tabs.captureVisibleTab(windowId ?? null, { format: "png" }, (dataUrl) => {
       if (chrome.runtime.lastError) {
         console.warn(
-          "[scan-tab] workerTabCapture failed",
+          "[scan-tab] scanTabCapture failed",
           chrome.runtime.lastError,
         );
         resolve(undefined);
@@ -187,4 +187,4 @@ function workerTabCapture(windowId) {
   });
 }
 
-export { workerTabCapture, workerTabInject, workerTabResolve };
+export { scanTabCapture, scanTabInject, scanTabResolve };

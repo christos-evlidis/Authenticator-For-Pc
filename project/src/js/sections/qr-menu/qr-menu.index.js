@@ -9,7 +9,7 @@ import { manualMenuClose } from "@/js/sections/manual-menu/manual-menu.animation
 import { qrMenuClose, qrMenuOpen } from "@/js/sections/qr-menu/qr-menu.animations.js";
 import { userMenuClose } from "@/js/sections/user-menu/user-menu.animations.js";
 import { errorOverlayShow } from "@/js/sections/overlays/overlays.index.js";
-import { scanStart, scanCancel } from "@/js/services/scan/scan.index.js";
+import { scanActionCancel, scanActionStart } from "@/js/services/scan/action.js";
 import { MESSAGES, UNSUPPORTED_PAGE_ERROR } from "@/js/const/const.scan.js";
 
 /** Initializes QR menu section behavior. */
@@ -28,7 +28,7 @@ function qrMenuInit() {
   openButtons.forEach((button) => {
     button.addEventListener("click", async () => {
       if (root?.classList.contains(QR_MENU_PANEL_OPEN_CLASS)) {
-        await scanCancel().catch(() => {});
+        await scanActionCancel().catch(() => {});
         void qrMenuClose();
         return;
       }
@@ -38,14 +38,14 @@ function qrMenuInit() {
       await qrMenuOpen();
 
       try {
-        const response = await scanStart();
+        const response = await scanActionStart();
         if (!response?.success) {
-          console.warn("[qr-menu] scanStart returned unsuccessful:", response?.error);
+          console.warn("[qr-menu] scanActionStart returned unsuccessful:", response?.error);
           await qrMenuClose();
           errorOverlayShow(response?.error || UNSUPPORTED_PAGE_ERROR);
         }
       } catch (error) {
-        console.warn("[qr-menu] scanStart failed:", error);
+        console.warn("[qr-menu] scanActionStart failed:", error);
         await qrMenuClose();
         errorOverlayShow(error instanceof Error ? error.message : UNSUPPORTED_PAGE_ERROR);
       }
@@ -53,12 +53,12 @@ function qrMenuInit() {
   });
 
   closeButton?.addEventListener("click", () => {
-    void scanCancel().catch(() => {});
+    void scanActionCancel().catch(() => {});
     void qrMenuClose();
   });
 
   backdrop?.addEventListener("click", () => {
-    void scanCancel().catch(() => {});
+    void scanActionCancel().catch(() => {});
     void qrMenuClose();
   });
 
@@ -67,7 +67,7 @@ function qrMenuInit() {
       return;
     }
 
-    void scanCancel().catch(() => {});
+    void scanActionCancel().catch(() => {});
     void qrMenuClose();
   });
 }
