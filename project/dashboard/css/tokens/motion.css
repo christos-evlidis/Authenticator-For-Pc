@@ -1,0 +1,6 @@
+:root {
+  --theme-ms: 250ms;
+  --fade-ms: 220ms;
+  --slide-ms: 250ms;
+  --hover-ms: 180ms;
+}

@@ -1,0 +1,27 @@
+@keyframes dash-header-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dash-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dash-header.is-header-fade-in {
+  animation: dash-header-fade-in var(--fade-ms) ease forwards;
+}
+
+.dash-header__btn.is-spinning svg {
+  animation: dash-refresh-spin 550ms ease;
+}

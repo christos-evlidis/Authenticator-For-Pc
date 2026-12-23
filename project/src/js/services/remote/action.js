@@ -3,7 +3,7 @@ import { connectionActionFetch } from "@/js/services/connection/action.js";
 import { cryptoDeriveToken } from "@/js/services/crypto/derive.js";
 
 /** Sends encrypted vault payload to the remote backup API. */
-async function remoteActionBackup(authNumber, encryptedAccounts, expectedRevision) {
+async function remoteActionBackup(authNumber, encryptedAccounts, expectedRevision, action = null) {
   try {
     const authToken = await cryptoDeriveToken(authNumber);
     const response = await connectionActionFetch(`${AUTH_API_BASE_URL}/vault`, {
@@ -12,6 +12,7 @@ async function remoteActionBackup(authNumber, encryptedAccounts, expectedRevisio
         "Content-Type": "application/json",
         Authorization: `Bearer ${authToken}`,
         ...(Number.isInteger(expectedRevision) ? { "If-Match": String(expectedRevision) } : {}),
+        ...(action ? { "X-Vault-Action": action } : {}),
       },
       body: JSON.stringify({ payload: encryptedAccounts }),
     });

@@ -8,7 +8,7 @@ def register_cors(app):
         resources={r"/v1/*": {
             "origins": CORS_ORIGINS,
             "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-            "allow_headers": ["Authorization", "X-Auth-Key", "Content-Type", "If-Match"],
+            "allow_headers": ["Authorization", "X-Auth-Key", "Content-Type", "If-Match", "X-Vault-Action"],
             "expose_headers": ["Retry-After"],
         }},
     )

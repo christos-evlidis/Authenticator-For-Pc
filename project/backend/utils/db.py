@@ -54,6 +54,27 @@ def init_db():
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(vaults)")}
         if "revision" not in columns:
             conn.execute("ALTER TABLE vaults ADD COLUMN revision INTEGER NOT NULL DEFAULT 1")
+        session_columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
+        if "last_seen_at" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN last_seen_at TIMESTAMP")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS activity_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
+                action TEXT NOT NULL,
+                endpoint TEXT NOT NULL,
+                status INTEGER NOT NULL DEFAULT 200,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_events (created_at)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_activity_action_created ON activity_events (action, created_at)"
+        )
         conn.commit()
     except Exception:
         conn.rollback()

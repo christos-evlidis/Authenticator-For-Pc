@@ -1,0 +1,116 @@
+.dash-header {
+  width: 54px;
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  background: transparent;
+}
+
+.dash-header__top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.dash-header__brand {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dash-header__logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.dash-header__nav-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-tertiary);
+  transition: background-color var(--theme-ms) ease;
+}
+
+.dash-header__nav-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  height: calc((100% - 8px) / 2);
+  border-radius: 999px;
+  background: var(--color-brand-hover);
+  transition: transform var(--slide-ms) ease, background-color var(--theme-ms) ease;
+  pointer-events: none;
+}
+
+.dash-header__nav-track[data-active-page="traffic"] .dash-header__nav-thumb {
+  transform: translateY(100%);
+}
+
+.dash-header__nav-btn {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: color var(--hover-ms) ease;
+}
+
+.dash-header__nav-btn.is-active {
+  color: var(--color-brand);
+}
+
+.dash-header__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dash-header__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dash-header__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-icon-primary);
+  cursor: pointer;
+  transition: background-color var(--hover-ms) ease, color var(--hover-ms) ease;
+}
+
+.dash-header__btn:hover {
+  background: var(--color-brand-hover);
+}
+
+.dash-header__btn--logout:hover {
+  background: var(--color-error-hover);
+  color: var(--color-error);
+}

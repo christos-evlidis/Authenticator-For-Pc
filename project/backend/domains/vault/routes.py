@@ -3,9 +3,12 @@ import re
 
 from flask import request
 from domains.vault.actions import fetch_vault, store_vault
+from services.activity import record_activity
 from utils.auth import verify_auth_key
 from utils.responses import fail, ok
 from utils.vault import vault_payload_check
+
+ALLOWED_VAULT_ACTIONS = frozenset({"add", "update", "delete", "increment", "upsert", "migrate", "batch"})
 
 
 def register_vault(app):
@@ -19,6 +22,7 @@ def register_vault(app):
             data = fetch_vault(auth_hash)
             if data is None:
                 return fail("AUTH_KEY_INVALID", "Auth key is invalid or not found.", 401)
+            record_activity(auth_hash, "vault_fetch", "GET:/v1/vault", 200)
             return ok(data)
         except Exception:
             logging.exception("[vault_fetch] Error:")
@@ -57,6 +61,9 @@ def register_vault(app):
                     "Vault changed on another client. Fetch it and retry.",
                     409,
                 )
+            raw_action = (request.headers.get("X-Vault-Action") or "").strip().lower()
+            action_name = f"vault_{raw_action}" if raw_action in ALLOWED_VAULT_ACTIONS else "vault_update"
+            record_activity(auth_hash, action_name, "PUT:/v1/vault", 200)
             return ok(data)
         except Exception:
             logging.exception("[vault_store] Error:")

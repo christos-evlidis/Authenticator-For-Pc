@@ -43,7 +43,9 @@ function vaultJournalCommit(operations, authNumber) {
         const accounts = vaultRecordSanitizeList(vaultOperationReduce(latest, pending));
         const payload = await cryptoActionEncrypt(accounts, authNumber);
         if (!payload) return { ok: false, reason: "encrypt" };
-        const backup = await remoteActionBackup(authNumber, payload, remote.revision);
+        const types = [...new Set(pending.map((op) => op?.type).filter(Boolean))];
+        const action = types.length === 1 ? types[0] : (types.length > 1 ? "batch" : "update");
+        const backup = await remoteActionBackup(authNumber, payload, remote.revision, action);
         if (backup?.conflict) continue;
         if (!backup?.ok) return { ok: false, reason: "network" };
         if ((await accountStorageGet()) !== authNumber) {

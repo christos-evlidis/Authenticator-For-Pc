@@ -1,0 +1,24 @@
+@keyframes dash-auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dash-auth-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.dash-auth.is-auth-enter .dash-auth__card {
+  animation: dash-auth-enter var(--fade-ms) ease forwards;
+}
+
+.dash-auth__card.is-auth-error {
+  animation: dash-auth-shake 260ms ease;
+}

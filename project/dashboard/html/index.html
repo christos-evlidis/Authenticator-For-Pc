@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Authenticator — Dashboard</title>
+  <link rel="icon" type="image/png" href="/dashboard/assets/icons/logo.png" />
+  <link rel="stylesheet" href="/dashboard/assets/css/dashboard.css" />
+  <script type="module" src="/dashboard/assets/js/app/app.index.js"></script>
+</head>
+
+<body class="theme-dark is-initial-load">
+  <div class="dashboard-frame" data-section="frame">
+    <!-- Auth / Login View -->
+    <section class="dash-auth is-hidden" data-section="auth">
+      <div class="dash-auth__card">
+        <div class="dash-auth__top">
+          <div class="dash-auth__brand">
+            <span class="dash-auth__badge" aria-hidden="true">
+              <img src="/dashboard/assets/icons/logo.png" alt="" width="24" height="24" class="dash-logo--light" />
+              <img src="/dashboard/assets/icons/logo-dark.png" alt="" width="24" height="24" class="dash-logo--dark" />
+            </span>
+            <div>
+              <h1 class="dash-auth__title">PC Authenticator</h1>
+              <p class="dash-auth__subtitle">Server Dashboard</p>
+            </div>
+          </div>
+          <button type="button" class="dash-theme-btn" data-action="toggle-theme" aria-label="Toggle theme" title="Toggle theme">
+            <span class="dash-theme-btn__icon dash-theme-btn__icon--sun" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </span>
+            <span class="dash-theme-btn__icon dash-theme-btn__icon--moon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <form class="dash-auth__form">
+          <label class="dash-auth__label">
+            <span class="dash-auth__label-text">Email</span>
+            <input type="email" name="email" class="dash-auth__input" placeholder="Enter admin email" autocomplete="username" required />
+          </label>
+          <label class="dash-auth__label">
+            <span class="dash-auth__label-text">Password</span>
+            <input type="password" name="password" class="dash-auth__input" placeholder="Enter dashboard password" autocomplete="current-password" required />
+          </label>
+          <p class="dash-auth__error is-hidden" role="alert"></p>
+          <button type="submit" class="dash-auth__submit">Sign In</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Authenticated Shell (Caelestia Frame) -->
+    <div class="dashboard-shell is-hidden" data-section="shell">
+      <aside class="dash-header" data-section="header" aria-label="Dashboard navigation">
+        <div class="dash-header__top">
+          <div class="dash-header__brand" title="PC Authenticator">
+            <img src="/dashboard/assets/icons/logo.png" alt="PC Authenticator" class="dash-header__logo dash-logo--light" />
+            <img src="/dashboard/assets/icons/logo-dark.png" alt="PC Authenticator" class="dash-header__logo dash-logo--dark" />
+          </div>
+
+          <nav class="dash-header__nav" aria-label="Dashboard pages">
+            <div class="dash-header__nav-track" data-active-page="overview">
+              <span class="dash-header__nav-thumb" aria-hidden="true"></span>
+              <button type="button" class="dash-header__nav-btn is-active" data-page="overview" title="Overview" aria-label="Overview">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+              </button>
+              <button type="button" class="dash-header__nav-btn" data-page="traffic" title="Traffic" aria-label="Traffic">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </button>
+            </div>
+          </nav>
+        </div>
+
+        <div class="dash-header__bottom">
+          <div class="dash-header__actions">
+            <button type="button" class="dash-header__btn" data-action="refresh" aria-label="Refresh data" title="Refresh">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+            <button type="button" class="dash-theme-btn" data-action="toggle-theme" aria-label="Toggle theme" title="Toggle theme">
+              <span class="dash-theme-btn__icon dash-theme-btn__icon--sun" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              </span>
+              <span class="dash-theme-btn__icon dash-theme-btn__icon--moon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              </span>
+            </button>
+            <button type="button" class="dash-header__btn dash-header__btn--logout" data-action="logout" aria-label="Log out" title="Log out">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                <line x1="12" y1="2" x2="12" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="dashboard-main">
+        <!-- Top Toolbar -->
+        <div class="dashboard-topbar">
+          <div class="dashboard-topbar__brand">
+            <h1 class="dashboard-topbar__title" data-field="topbar-title">Overview</h1>
+          </div>
+
+          <!-- Date Range Filter -->
+          <div class="dash-range" role="group" aria-label="Date range">
+            <button type="button" class="dash-range__btn" data-range="1d">Last Day</button>
+            <button type="button" class="dash-range__btn" data-range="7d">Last Week</button>
+            <button type="button" class="dash-range__btn is-active" data-range="30d">Last Month</button>
+            <button type="button" class="dash-range__btn" data-range="365d">Last Year</button>
+            <button type="button" class="dash-range__btn" data-range="all">All Time</button>
+          </div>
+        </div>
+
+        <!-- Overview Page -->
+        <section class="dash-overview" data-section="overview">
+          <article class="dash-panel dash-panel--wide">
+            <header class="dash-panel__header">
+              <div class="dash-panel__heading">
+                <h2 class="dash-panel__title">Total Users</h2>
+                <strong class="dash-metric__value" data-field="sessions-total"></strong>
+              </div>
+              <div class="dash-chart__legend" data-legend="overview-sessions"></div>
+            </header>
+            <div class="dash-chart" data-chart="overview-sessions"></div>
+          </article>
+
+          <article class="dash-panel">
+            <header class="dash-panel__header">
+              <h2 class="dash-panel__title">Vault Updated By Encryption</h2>
+              <div class="dash-chart__legend" data-legend="overview-vaults"></div>
+            </header>
+            <div class="dash-chart" data-chart="overview-vaults"></div>
+          </article>
+
+          <article class="dash-panel">
+            <header class="dash-panel__header">
+              <h2 class="dash-panel__title">Active Users Over Time</h2>
+              <div class="dash-chart__legend" data-legend="overview-active"></div>
+            </header>
+            <div class="dash-chart" data-chart="overview-active"></div>
+          </article>
+        </section>
+
+        <!-- Traffic Page -->
+        <section class="dash-traffic is-hidden" data-section="traffic">
+          <article class="dash-panel">
+            <header class="dash-panel__header">
+              <div class="dash-panel__heading">
+                <h2 class="dash-panel__title">API Requests Over Time</h2>
+                <strong class="dash-metric__value" data-field="traffic-total"></strong>
+              </div>
+              <div class="dash-chart__legend" data-legend="traffic-requests"></div>
+            </header>
+            <div class="dash-chart" data-chart="traffic-requests"></div>
+          </article>
+
+          <article class="dash-panel">
+            <header class="dash-panel__header">
+              <h2 class="dash-panel__title">Actions Breakdown Over Time</h2>
+              <div class="dash-chart__legend" data-legend="traffic-actions"></div>
+            </header>
+            <div class="dash-chart" data-chart="traffic-actions"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+
+</html>

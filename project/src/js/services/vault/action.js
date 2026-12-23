@@ -1,7 +1,8 @@
 import { DATA_KEY_FINAL, DATA_KEY_LEGACY, DATA_KEY_PENDING, DATA_KEY_PENDING_OPERATIONS } from "@/js/const/const.data.js";
 import { accountStorageGet } from "@/js/services/account/storage.js";
 import { connectionStateReport } from "@/js/services/connection/state.js";
-import { remoteActionRestore } from "@/js/services/remote/action.js";
+import { cryptoActionEncrypt } from "@/js/services/crypto/action.js";
+import { remoteActionBackup, remoteActionRestore } from "@/js/services/remote/action.js";
 import { vaultJournalFlush, vaultJournalMutate, vaultJournalSerialize } from "@/js/services/vault/journal.js";
 import { vaultOperationCreate, vaultOperationReduce } from "@/js/services/vault/operation.js";
 import { vaultParseManual, vaultParseQr, vaultParseRemote } from "@/js/services/vault/parse.js";
@@ -153,6 +154,15 @@ function vaultActionSync() {
       if (restored == null) return null;
       if ((await accountStorageGet()) !== authNumber) return [];
       await vaultStorageReadySet(restored);
+
+      // Silently upgrade legacy non-v2 vaults on open so users migrate automatically.
+      if (typeof remote.accounts === "string" && !remote.accounts.startsWith("v2:")) {
+        const upgraded = await cryptoActionEncrypt(restored, authNumber);
+        if (upgraded && (await accountStorageGet()) === authNumber) {
+          await remoteActionBackup(authNumber, upgraded, remote.revision, "migrate");
+        }
+      }
+
       return restored;
     } catch {
       return null;
