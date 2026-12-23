@@ -76,9 +76,30 @@
                   <rect x="14" y="14" width="7" height="7" rx="1.5" />
                 </svg>
               </button>
+              <button type="button" class="dash-header__nav-btn" data-page="users" title="Users" aria-label="Users">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </button>
+              <button type="button" class="dash-header__nav-btn" data-page="vaults" title="Vaults" aria-label="Vaults">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </button>
               <button type="button" class="dash-header__nav-btn" data-page="traffic" title="Traffic" aria-label="Traffic">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </button>
+              <button type="button" class="dash-header__nav-btn" data-page="system" title="System" aria-label="System">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="7" rx="2" />
+                  <rect x="2" y="14" width="20" height="7" rx="2" />
+                  <line x1="6" y1="6.5" x2="6.01" y2="6.5" />
+                  <line x1="6" y1="17.5" x2="6.01" y2="17.5" />
                 </svg>
               </button>
             </div>
@@ -157,7 +178,116 @@
           <!-- Overview Page (dynamically packed into 3-column bento rows) -->
           <section class="dash-overview" data-section="overview"></section>
 
-          <!-- Traffic Page -->
+          <!-- Users Page (8 charts) -->
+          <section class="dash-users is-hidden" data-section="users">
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <div class="dash-panel__heading">
+                    <h2 class="dash-panel__title">Total Users</h2>
+                    <strong class="dash-metric__value" data-field="users-total"></strong>
+                  </div>
+                  <div class="dash-chart__legend" data-legend="users-total"></div>
+                </header>
+                <div class="dash-chart" data-chart="users-total"></div>
+              </article>
+            </div>
+
+            <div class="dash-row">
+              <article class="dash-panel dash-panel--span-2">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Active Users Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="users-active"></div>
+                </header>
+                <div class="dash-chart" data-chart="users-active"></div>
+              </article>
+              <article class="dash-panel dash-panel--span-1">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Users By Country / Region</h2>
+                </header>
+                <div class="dash-chart" data-chart="users-country"></div>
+              </article>
+            </div>
+
+            <div class="dash-row">
+              <article class="dash-panel dash-panel--span-2">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">New Users Per Day</h2>
+                  <div class="dash-chart__legend" data-legend="users-new"></div>
+                </header>
+                <div class="dash-chart" data-chart="users-new"></div>
+              </article>
+              <article class="dash-panel dash-panel--span-1">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Users By Language</h2>
+                </header>
+                <div class="dash-chart" data-chart="users-language"></div>
+              </article>
+            </div>
+
+            <div class="dash-row">
+              <article class="dash-panel dash-panel--span-1">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Users By OS</h2>
+                </header>
+                <div class="dash-chart" data-chart="users-os"></div>
+              </article>
+              <article class="dash-panel dash-panel--span-1">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Users By Browser</h2>
+                </header>
+                <div class="dash-chart" data-chart="users-browser"></div>
+              </article>
+              <article class="dash-panel dash-panel--span-1">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Users By Extension Version</h2>
+                </header>
+                <div class="dash-chart" data-chart="users-ext-version"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Vaults Page (4 charts) -->
+          <section class="dash-vaults is-hidden" data-section="vaults">
+            <div class="dash-row">
+              <article class="dash-panel dash-panel--span-2">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Vault Updated By Encryption</h2>
+                  <div class="dash-chart__legend" data-legend="vaults-encryption"></div>
+                </header>
+                <div class="dash-chart" data-chart="vaults-encryption"></div>
+              </article>
+              <article class="dash-panel dash-panel--span-1">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Vault Size Distribution</h2>
+                  <div class="dash-chart__legend" data-legend="vaults-size-dist"></div>
+                </header>
+                <div class="dash-chart" data-chart="vaults-size-dist"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Average Vault Size Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="vaults-avg-size"></div>
+                </header>
+                <div class="dash-chart" data-chart="vaults-avg-size"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Vault Actions Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="vaults-actions"></div>
+                </header>
+                <div class="dash-chart" data-chart="vaults-actions"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Traffic Page (5 charts) -->
           <section class="dash-traffic is-hidden" data-section="traffic">
             <div class="dash-row dash-row--single">
               <article class="dash-panel">
@@ -179,6 +309,78 @@
                   <div class="dash-chart__legend" data-legend="traffic-actions"></div>
                 </header>
                 <div class="dash-chart" data-chart="traffic-actions"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Traffic By Hour Of Day</h2>
+                </header>
+                <div class="dash-chart" data-chart="traffic-hours"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Error Requests Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="traffic-errors"></div>
+                </header>
+                <div class="dash-chart" data-chart="traffic-errors"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">API Response Time Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="traffic-latency"></div>
+                </header>
+                <div class="dash-chart" data-chart="traffic-latency"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- System Page (4 charts) -->
+          <section class="dash-system is-hidden" data-section="system">
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">CPU Usage Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="system-cpu"></div>
+                </header>
+                <div class="dash-chart" data-chart="system-cpu"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">RAM Usage Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="system-ram"></div>
+                </header>
+                <div class="dash-chart" data-chart="system-ram"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Disk &amp; Database Size Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="system-disk-db"></div>
+                </header>
+                <div class="dash-chart" data-chart="system-disk-db"></div>
+              </article>
+            </div>
+
+            <div class="dash-row dash-row--single">
+              <article class="dash-panel">
+                <header class="dash-panel__header">
+                  <h2 class="dash-panel__title">Network Bandwidth Over Time</h2>
+                  <div class="dash-chart__legend" data-legend="system-network"></div>
+                </header>
+                <div class="dash-chart" data-chart="system-network"></div>
               </article>
             </div>
           </section>

@@ -1,0 +1,6 @@
+.dash-system {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap, 18px);
+  height: 100%;
+}

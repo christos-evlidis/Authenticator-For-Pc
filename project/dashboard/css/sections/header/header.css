@@ -48,15 +48,27 @@
   top: 4px;
   left: 4px;
   right: 4px;
-  height: calc((100% - 8px) / 2);
+  height: 34px;
   border-radius: 999px;
   background: var(--color-brand-hover);
   transition: transform var(--slide-ms) ease, background-color var(--theme-ms) ease;
   pointer-events: none;
 }
 
+.dash-header__nav-track[data-active-page="users"] .dash-header__nav-thumb {
+  transform: translateY(34px);
+}
+
+.dash-header__nav-track[data-active-page="vaults"] .dash-header__nav-thumb {
+  transform: translateY(68px);
+}
+
 .dash-header__nav-track[data-active-page="traffic"] .dash-header__nav-thumb {
-  transform: translateY(100%);
+  transform: translateY(102px);
+}
+
+.dash-header__nav-track[data-active-page="system"] .dash-header__nav-thumb {
+  transform: translateY(136px);
 }
 
 .dash-header__nav-btn {

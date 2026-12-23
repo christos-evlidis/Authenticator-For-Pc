@@ -46,6 +46,7 @@ const WIDGETS = [
   { id: "new-users", title: "New Users Per Day", kind: "line", allowedSpans: [2, 3], defaultSpan: 2, hasLegend: true },
   { id: "by-language", title: "Users By Language", kind: "hbar", allowedSpans: [1, 2], defaultSpan: 1 },
   { id: "by-os", title: "Users By OS", kind: "hbar", allowedSpans: [1, 2], defaultSpan: 1 },
+  { id: "by-browser", title: "Users By Browser", kind: "hbar", allowedSpans: [1, 2], defaultSpan: 1 },
   { id: "by-ext-version", title: "Users By Extension Version", kind: "hbar", allowedSpans: [1, 2], defaultSpan: 2 },
   { id: "avg-vault-size", title: "Average Vault Size Over Time", kind: "line", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "vault-actions", title: "Vault Actions Over Time", kind: "bar", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
@@ -55,6 +56,7 @@ const WIDGETS = [
   { id: "cpu", title: "CPU Usage Over Time", kind: "line", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "ram", title: "RAM Usage Over Time", kind: "line", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "disk-db", title: "Disk & Database Size Over Time", kind: "bar", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+  { id: "network", title: "Network Bandwidth Over Time", kind: "bar", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "api-requests", title: "API Requests Over Time", kind: "calendar", allowedSpans: [3], defaultSpan: 3, hasMetric: true, metricField: "overview-requests-total", hasLegend: true },
   { id: "actions-breakdown", title: "Actions Breakdown Over Time", kind: "bar", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
 ];
@@ -632,6 +634,9 @@ function renderSingleWidget(id, chartEl, legendEl, data, padLeft) {
     case "by-os":
       chartHbarRender(chartEl, { items: data.by_os || [], color: "#a8c7fa" });
       break;
+    case "by-browser":
+      chartHbarRender(chartEl, { items: data.by_browser || [], color: "#f6c177" });
+      break;
     case "by-ext-version":
       chartHbarRender(chartEl, { items: data.by_ext_version || [], color: "#c4a7e7" });
       break;
@@ -658,6 +663,9 @@ function renderSingleWidget(id, chartEl, legendEl, data, padLeft) {
       break;
     case "disk-db":
       chartBarRender(chartEl, { labels: data.labels, series: data.disk_db?.series || [], legendContainer: legendEl, padLeft });
+      break;
+    case "network":
+      chartBarRender(chartEl, { labels: data.labels, series: data.network?.series || [], legendContainer: legendEl, padLeft });
       break;
     case "api-requests":
       chartCalendarRender(chartEl, { days: data.api_requests?.calendar || [], legendContainer: legendEl });
@@ -950,6 +958,7 @@ function renderCharts(data) {
     color: "#81c995",
   });
   chartHbarRender(el("by-os"), { items: data.by_os || [], color: "#a8c7fa" });
+  chartHbarRender(el("by-browser"), { items: data.by_browser || [], color: "#f6c177" });
   chartHbarRender(el("by-ext-version"), { items: data.by_ext_version || [], color: "#c4a7e7" });
 
   chartLineRender(el("avg-vault-size"), {
@@ -1010,6 +1019,13 @@ function renderCharts(data) {
     labels: data.labels,
     series: data.disk_db?.series || [],
     legendContainer: leg("disk-db"),
+    padLeft,
+  });
+
+  chartBarRender(el("network"), {
+    labels: data.labels,
+    series: data.network?.series || [],
+    legendContainer: leg("network"),
     padLeft,
   });
 

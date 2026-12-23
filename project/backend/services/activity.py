@@ -28,6 +28,27 @@ def _parse_os(ua):
     return "Other"
 
 
+def _parse_browser(ua):
+    if not ua:
+        return None
+    u = ua.lower()
+    if "edg/" in u:
+        return "Edge"
+    if "opr/" in u or "opera" in u:
+        return "Opera"
+    if "brave" in u:
+        return "Brave"
+    if "vivaldi" in u:
+        return "Vivaldi"
+    if "firefox/" in u:
+        return "Firefox"
+    if "chrome/" in u:
+        return "Chrome"
+    if "safari/" in u:
+        return "Safari"
+    return "Other"
+
+
 def _parse_language(header):
     if not header:
         return None
@@ -70,12 +91,15 @@ def _lookup_country(ip):
 def record_activity(auth_hash, action, endpoint, status=200):
     """Updates session metadata + last_seen_at and records an API/vault action event."""
     os_name = None
+    browser = None
     language = None
     country = None
     ext_version = None
     latency_ms = None
     if has_request_context():
-        os_name = _parse_os(request.headers.get("User-Agent"))
+        ua = request.headers.get("User-Agent")
+        os_name = _parse_os(ua)
+        browser = _parse_browser(ua)
         language = _parse_language(request.headers.get("Accept-Language"))
         ext_version = _parse_ext_version(request.headers.get("X-Ext-Version"))
         country = _lookup_country(_get_client_ip())
@@ -99,12 +123,13 @@ def record_activity(auth_hash, action, endpoint, status=200):
                     UPDATE sessions
                     SET last_seen_at = CURRENT_TIMESTAMP,
                         os = COALESCE(?, os),
+                        browser = COALESCE(?, browser),
                         language = COALESCE(?, language),
                         country = COALESCE(?, country),
                         ext_version = COALESCE(?, ext_version)
                     WHERE id = ?
                     """,
-                    (os_name, language, country, ext_version, session_id),
+                    (os_name, browser, language, country, ext_version, session_id),
                 )
         conn.execute(
             """

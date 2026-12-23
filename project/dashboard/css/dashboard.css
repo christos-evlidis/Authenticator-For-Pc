@@ -18,5 +18,11 @@
 @import url("./sections/auth/animation.css");
 @import url("./sections/overview/overview.css");
 @import url("./sections/overview/animation.css");
+@import url("./sections/users/users.css");
+@import url("./sections/users/animation.css");
+@import url("./sections/vaults/vaults.css");
+@import url("./sections/vaults/animation.css");
 @import url("./sections/traffic/traffic.css");
 @import url("./sections/traffic/animation.css");
+@import url("./sections/system/system.css");
+@import url("./sections/system/animation.css");

@@ -7,6 +7,35 @@ from config import DB_PATH
 from utils.db import get_connection
 
 _sampler_started = False
+_prev_net_bytes = None
+
+
+def _read_network_delta_mb():
+    global _prev_net_bytes
+    try:
+        rx_total = 0
+        tx_total = 0
+        with open("/proc/net/dev", "r", encoding="utf-8") as f:
+            for line in f.readlines()[2:]:
+                if ":" not in line:
+                    continue
+                iface, rest = line.split(":", 1)
+                if iface.strip() == "lo":
+                    continue
+                cols = rest.split()
+                if len(cols) >= 9:
+                    rx_total += int(cols[0])
+                    tx_total += int(cols[8])
+        if _prev_net_bytes is None:
+            _prev_net_bytes = (rx_total, tx_total)
+            return 0.0, 0.0
+        prx, ptx = _prev_net_bytes
+        _prev_net_bytes = (rx_total, tx_total)
+        rx_mb = round(max(0, rx_total - prx) / (1024.0 * 1024.0), 3)
+        tx_mb = round(max(0, tx_total - ptx) / (1024.0 * 1024.0), 3)
+        return rx_mb, tx_mb
+    except Exception:
+        return 0.0, 0.0
 
 
 def _read_cpu_pct():
@@ -81,12 +110,13 @@ def record_system_snapshot():
         cpu_pct = _read_cpu_pct()
         ram_pct, ram_used_mb = _read_ram()
         disk_pct, db_size_mb = _read_disk_and_db()
+        net_rx_mb, net_tx_mb = _read_network_delta_mb()
         conn.execute(
             """
-            INSERT INTO system_metrics (cpu_pct, ram_pct, ram_used_mb, disk_pct, db_size_mb, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO system_metrics (cpu_pct, ram_pct, ram_used_mb, disk_pct, db_size_mb, net_rx_mb, net_tx_mb, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (cpu_pct, ram_pct, ram_used_mb, disk_pct, db_size_mb, now_ts),
+            (cpu_pct, ram_pct, ram_used_mb, disk_pct, db_size_mb, net_rx_mb, net_tx_mb, now_ts),
         )
         # Keep last 90 days of 1-minute samples
         cutoff = now_ts - 90 * 86400

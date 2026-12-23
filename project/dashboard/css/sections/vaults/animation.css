@@ -1,0 +1,8 @@
+.dash-vaults.is-fade-in {
+  animation: dashVaultsFadeIn var(--fade-ms) ease both;
+}
+
+@keyframes dashVaultsFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

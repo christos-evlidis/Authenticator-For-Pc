@@ -22,5 +22,8 @@ export const HEADER_SPIN_CLASS = "is-spinning";
 export const OVERVIEW_ROOT_SELECTOR = '[data-section="overview"]';
 export const OVERVIEW_FADE_IN_CLASS = "is-overview-fade-in";
 
+export const USERS_ROOT_SELECTOR = '[data-section="users"]';
+export const VAULTS_ROOT_SELECTOR = '[data-section="vaults"]';
 export const TRAFFIC_ROOT_SELECTOR = '[data-section="traffic"]';
 export const TRAFFIC_FADE_IN_CLASS = "is-traffic-fade-in";
+export const SYSTEM_ROOT_SELECTOR = '[data-section="system"]';

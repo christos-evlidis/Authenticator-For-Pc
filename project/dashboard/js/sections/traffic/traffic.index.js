@@ -4,24 +4,43 @@ import { HIDDEN_CLASS, TRAFFIC_ROOT_SELECTOR } from "../../const/const.sections.
 import { chartAxisComputeLeftPad } from "../../services/chart/axis.js";
 import { chartBarRender } from "../../services/chart/bar.js";
 import { chartCalendarRender } from "../../services/chart/calendar.js";
-import { statsApiTraffic } from "../../services/stats/api.js";
+import { chartHoursRender } from "../../services/chart/hours.js";
+import { chartLineRender } from "../../services/chart/line.js";
+import { statsApiOverview } from "../../services/stats/api.js";
 import { trafficAnimationFadeIn } from "./traffic.animation.js";
 
 let trafficReqId = 0;
+
+function seriesMax(labels, series = []) {
+  return Math.max(
+    ...labels.map((_, i) => series.reduce((sum, s) => sum + (Number(s.values?.[i]) || 0), 0)),
+    0,
+  );
+}
 
 async function trafficLoad() {
   const reqId = ++trafficReqId;
   const { range } = appStateGet();
 
   const totalEl = document.querySelector('[data-field="traffic-total"]');
-  const requestsEl = document.querySelector('[data-chart="traffic-requests"]');
-  const actionsEl = document.querySelector('[data-chart="traffic-actions"]');
   if (totalEl) totalEl.textContent = "";
-  requestsEl?.replaceChildren();
-  actionsEl?.replaceChildren();
+
+  const keys = [
+    "traffic-requests",
+    "traffic-actions",
+    "traffic-hours",
+    "traffic-errors",
+    "traffic-latency",
+  ];
+  const els = {};
+  keys.forEach((k) => {
+    const el = document.querySelector(`[data-chart="${k}"]`);
+    el?.replaceChildren();
+    els[k] = el;
+  });
 
   const [data] = await Promise.all([
-    statsApiTraffic(range),
+    statsApiOverview(range),
     new Promise((resolve) => setTimeout(resolve, 1000)),
   ]);
   if (reqId !== trafficReqId || !data) return;
@@ -31,25 +50,43 @@ async function trafficLoad() {
     return;
   }
 
-  if (totalEl) totalEl.textContent = data.requests.total.toLocaleString();
+  if (totalEl) totalEl.textContent = (data.api_requests?.total ?? 0).toLocaleString();
 
-  const actionTotals = data.labels.map((_, i) =>
-    data.actions.series.reduce((sum, s) => sum + (Number(s.values?.[i]) || 0), 0),
-  );
   const padLeft = chartAxisComputeLeftPad([
-    Math.max(...data.requests.values, 0),
-    Math.max(...actionTotals, 0),
+    seriesMax(data.labels, data.actions_breakdown?.series),
+    seriesMax(data.labels, data.errors?.series),
+    Math.max(...(data.latency?.values || []), 0),
   ]);
 
-  chartCalendarRender(requestsEl, {
-    days: data.requests?.calendar || [],
+  chartCalendarRender(els["traffic-requests"], {
+    days: data.api_requests?.calendar || [],
     legendContainer: document.querySelector('[data-legend="traffic-requests"]'),
   });
 
-  chartBarRender(actionsEl, {
+  chartBarRender(els["traffic-actions"], {
     labels: data.labels,
-    series: data.actions.series,
+    series: data.actions_breakdown?.series || [],
     legendContainer: document.querySelector('[data-legend="traffic-actions"]'),
+    padLeft,
+  });
+
+  chartHoursRender(els["traffic-hours"], {
+    values: data.traffic_by_hour?.values || [],
+  });
+
+  chartBarRender(els["traffic-errors"], {
+    labels: data.labels,
+    series: data.errors?.series || [],
+    legendContainer: document.querySelector('[data-legend="traffic-errors"]'),
+    padLeft,
+  });
+
+  chartLineRender(els["traffic-latency"], {
+    labels: data.labels,
+    values: data.latency?.values || [],
+    label: "Avg ms",
+    color: "#f6c177",
+    legendContainer: document.querySelector('[data-legend="traffic-latency"]'),
     padLeft,
   });
 }

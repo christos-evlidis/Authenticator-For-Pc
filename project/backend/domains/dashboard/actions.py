@@ -245,6 +245,7 @@ def get_overview_stats(range_key="30d"):
         by_country = _group_sessions("country")
         by_language = _group_sessions("language")
         by_os = _group_sessions("os")
+        by_browser = _group_sessions("browser")
         by_ext_version = _group_sessions("ext_version")
 
         # 5. Vault Size Distribution (KB buckets for Pie Chart)
@@ -341,12 +342,13 @@ def get_overview_stats(range_key="30d"):
             for k, label, color in va_keys
         ]
 
-        # 8. System Metrics (CPU %, RAM %, Disk %, DB Size MB)
+        # 8. System Metrics (CPU %, RAM %, Disk %, DB Size MB, Network RX/TX MB)
         sys_rows = conn.execute(
-            "SELECT cpu_pct, ram_pct, disk_pct, db_size_mb, created_at FROM system_metrics WHERE created_at >= ?",
+            "SELECT cpu_pct, ram_pct, disk_pct, db_size_mb, net_rx_mb, net_tx_mb, created_at FROM system_metrics WHERE created_at >= ?",
             (start_ts,),
         ).fetchall()
         cpu_s, ram_s, disk_s, db_s, sys_c = [0.0] * n, [0.0] * n, [0.0] * n, [0.0] * n, [0] * n
+        net_rx_s, net_tx_s = [0.0] * n, [0.0] * n
         for r in sys_rows:
             idx = _bucket_index(r["created_at"], buckets)
             if idx >= 0:
@@ -354,11 +356,15 @@ def get_overview_stats(range_key="30d"):
                 ram_s[idx] += float(r["ram_pct"] or 0)
                 disk_s[idx] += float(r["disk_pct"] or 0)
                 db_s[idx] += float(r["db_size_mb"] or 0)
+                net_rx_s[idx] += float(r["net_rx_mb"] or 0)
+                net_tx_s[idx] += float(r["net_tx_mb"] or 0)
                 sys_c[idx] += 1
         cpu_values = [round(cpu_s[i] / sys_c[i], 1) if sys_c[i] > 0 else 0 for i in range(n)]
         ram_values = [round(ram_s[i] / sys_c[i], 1) if sys_c[i] > 0 else 0 for i in range(n)]
         disk_values = [round(disk_s[i] / sys_c[i], 1) if sys_c[i] > 0 else 0 for i in range(n)]
         db_values = [round(db_s[i] / sys_c[i], 2) if sys_c[i] > 0 else 0 for i in range(n)]
+        net_rx_values = [round(net_rx_s[i], 2) for i in range(n)]
+        net_tx_values = [round(net_tx_s[i], 2) for i in range(n)]
         # 9. API Requests Calendar & Actions Breakdown (available as Overview widgets too)
         cal_cutoff = int((datetime.now(timezone.utc) - timedelta(days=365)).timestamp())
         req_cal_rows = conn.execute(
@@ -411,6 +417,7 @@ def get_overview_stats(range_key="30d"):
         "by_country": by_country,
         "by_language": by_language,
         "by_os": by_os,
+        "by_browser": by_browser,
         "by_ext_version": by_ext_version,
         "vault_size_dist": vault_size_dist,
         "avg_vault_size": {"values": avg_vault_size},
@@ -429,6 +436,12 @@ def get_overview_stats(range_key="30d"):
             "series": [
                 {"name": "Disk %", "color": "#4f8ff7", "values": disk_values},
                 {"name": "DB (MB)", "color": "#81c995", "values": db_values},
+            ],
+        },
+        "network": {
+            "series": [
+                {"name": "RX (MB)", "color": "#4f8ff7", "values": net_rx_values},
+                {"name": "TX (MB)", "color": "#a8c7fa", "values": net_tx_values},
             ],
         },
         "api_requests": {

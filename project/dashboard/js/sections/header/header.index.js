@@ -1,5 +1,13 @@
 import { appStateGet, appStateSet, appStateSubscribe } from "../../app/app.state.js";
-import { PAGE_OVERVIEW, PAGE_TRAFFIC, ROUTE_DASHBOARD, ROUTE_LOGIN } from "../../const/const.api.js";
+import {
+  PAGE_OVERVIEW,
+  PAGE_SYSTEM,
+  PAGE_TRAFFIC,
+  PAGE_USERS,
+  PAGE_VAULTS,
+  ROUTE_DASHBOARD,
+  ROUTE_LOGIN,
+} from "../../const/const.api.js";
 import {
   ACTIVE_CLASS,
   HEADER_LOGOUT_BTN_SELECTOR,
@@ -11,8 +19,20 @@ import {
 } from "../../const/const.sections.js";
 import { authActionLogout } from "../../services/auth/action.js";
 import { overviewLoad } from "../overview/overview.index.js";
+import { systemLoad } from "../system/system.index.js";
 import { trafficLoad } from "../traffic/traffic.index.js";
+import { usersLoad } from "../users/users.index.js";
+import { vaultsLoad } from "../vaults/vaults.index.js";
 import { headerAnimationFadeIn, headerAnimationRefresh } from "./header.animation.js";
+
+const VALID_PAGES = new Set([PAGE_OVERVIEW, PAGE_USERS, PAGE_VAULTS, PAGE_TRAFFIC, PAGE_SYSTEM]);
+const PAGE_TITLES = {
+  [PAGE_OVERVIEW]: "Overview",
+  [PAGE_USERS]: "Users",
+  [PAGE_VAULTS]: "Vaults",
+  [PAGE_TRAFFIC]: "Traffic",
+  [PAGE_SYSTEM]: "System",
+};
 
 function headerRender(state = appStateGet()) {
   const shell = document.querySelector(SHELL_SELECTOR);
@@ -37,7 +57,7 @@ function headerRender(state = appStateGet()) {
     btn.classList.toggle(ACTIVE_CLASS, btn.dataset.page === state.page);
   });
 
-  const pageTitle = state.page === PAGE_TRAFFIC ? "Traffic" : "Overview";
+  const pageTitle = PAGE_TITLES[state.page] || "Overview";
   const topbarTitle = document.querySelector('[data-field="topbar-title"]');
   if (topbarTitle) topbarTitle.textContent = pageTitle;
 
@@ -68,9 +88,11 @@ function headerInit() {
   navButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const page = btn.dataset.page;
-      if (page !== PAGE_OVERVIEW && page !== PAGE_TRAFFIC) return;
+      if (!VALID_PAGES.has(page)) return;
       const nextUrl = page === PAGE_OVERVIEW ? ROUTE_DASHBOARD : `${ROUTE_DASHBOARD}/${page}`;
       window.history.replaceState(null, "", nextUrl);
+      const scrollEl = document.querySelector('[data-section="scroll"]');
+      if (scrollEl) scrollEl.scrollTop = 0;
       appStateSet({ page });
     });
   });
@@ -86,11 +108,11 @@ function headerInit() {
   refreshBtn?.addEventListener("click", async () => {
     void headerAnimationRefresh();
     const { page } = appStateGet();
-    if (page === PAGE_TRAFFIC) {
-      await trafficLoad();
-    } else {
-      await overviewLoad();
-    }
+    if (page === PAGE_USERS) await usersLoad();
+    else if (page === PAGE_VAULTS) await vaultsLoad();
+    else if (page === PAGE_TRAFFIC) await trafficLoad();
+    else if (page === PAGE_SYSTEM) await systemLoad();
+    else await overviewLoad();
   });
 
   logoutBtn?.addEventListener("click", async () => {

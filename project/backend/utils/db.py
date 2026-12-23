@@ -65,6 +65,8 @@ def init_db():
             conn.execute("ALTER TABLE sessions ADD COLUMN country TEXT")
         if "ext_version" not in session_columns:
             conn.execute("ALTER TABLE sessions ADD COLUMN ext_version TEXT")
+        if "browser" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN browser TEXT")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS activity_events (
@@ -102,6 +104,11 @@ def init_db():
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_system_metrics_created ON system_metrics (created_at)"
         )
+        sys_columns = {row["name"] for row in conn.execute("PRAGMA table_info(system_metrics)")}
+        if "net_rx_mb" not in sys_columns:
+            conn.execute("ALTER TABLE system_metrics ADD COLUMN net_rx_mb REAL NOT NULL DEFAULT 0")
+        if "net_tx_mb" not in sys_columns:
+            conn.execute("ALTER TABLE system_metrics ADD COLUMN net_tx_mb REAL NOT NULL DEFAULT 0")
         conn.commit()
     except Exception:
         conn.rollback()
