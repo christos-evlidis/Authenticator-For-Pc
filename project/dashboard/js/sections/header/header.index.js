@@ -41,9 +41,23 @@ function headerRender(state = appStateGet()) {
   const topbarTitle = document.querySelector('[data-field="topbar-title"]');
   if (topbarTitle) topbarTitle.textContent = pageTitle;
 
+  const editBtn = document.querySelector('[data-action="toggle-edit"]');
+  const addBtn = document.querySelector('[data-action="open-picker"]');
+  if (editBtn) editBtn.classList.toggle(HIDDEN_CLASS, state.page !== PAGE_OVERVIEW);
+  if (addBtn) addBtn.classList.toggle(HIDDEN_CLASS, state.page !== PAGE_OVERVIEW || !editBtn?.classList.contains(ACTIVE_CLASS));
+
+  let activeRangeBtn = null;
   document.querySelectorAll("[data-range]").forEach((btn) => {
-    btn.classList.toggle(ACTIVE_CLASS, btn.dataset.range === state.range);
+    const isActive = btn.dataset.range === state.range;
+    btn.classList.toggle(ACTIVE_CLASS, isActive);
+    if (isActive) activeRangeBtn = btn;
   });
+
+  const rangeThumb = document.querySelector(".dash-range__thumb");
+  if (rangeThumb && activeRangeBtn) {
+    rangeThumb.style.width = `${activeRangeBtn.offsetWidth}px`;
+    rangeThumb.style.transform = `translateX(${activeRangeBtn.offsetLeft}px)`;
+  }
 }
 
 function headerInit() {
@@ -84,6 +98,30 @@ function headerInit() {
     window.history.replaceState(null, "", ROUTE_LOGIN);
     appStateSet({ authenticated: false, page: PAGE_OVERVIEW });
   });
+
+  const scrollEl = document.querySelector('[data-section="scroll"]');
+  let wheelLock = false;
+  scrollEl?.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaY) < 4) return;
+      const firstRow = scrollEl.querySelector("section:not(.is-hidden) .dash-row");
+      if (!firstRow) return;
+      e.preventDefault();
+      if (wheelLock) return;
+      wheelLock = true;
+      const gap = parseFloat(getComputedStyle(scrollEl).getPropertyValue("--row-gap")) || 18;
+      const stride = firstRow.getBoundingClientRect().height + gap;
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const currentIdx = Math.round(scrollEl.scrollTop / stride);
+      const nextTop = Math.max(0, (currentIdx + dir) * stride);
+      scrollEl.scrollTo({ top: nextTop, behavior: "smooth" });
+      setTimeout(() => {
+        wheelLock = false;
+      }, 260);
+    },
+    { passive: false },
+  );
 
   headerRender();
   appStateSubscribe(headerRender);

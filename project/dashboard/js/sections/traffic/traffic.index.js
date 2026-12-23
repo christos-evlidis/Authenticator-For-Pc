@@ -3,7 +3,7 @@ import { PAGE_TRAFFIC, ROUTE_LOGIN } from "../../const/const.api.js";
 import { HIDDEN_CLASS, TRAFFIC_ROOT_SELECTOR } from "../../const/const.sections.js";
 import { chartAxisComputeLeftPad } from "../../services/chart/axis.js";
 import { chartBarRender } from "../../services/chart/bar.js";
-import { chartLineRender } from "../../services/chart/line.js";
+import { chartCalendarRender } from "../../services/chart/calendar.js";
 import { statsApiTraffic } from "../../services/stats/api.js";
 import { trafficAnimationFadeIn } from "./traffic.animation.js";
 
@@ -41,13 +41,9 @@ async function trafficLoad() {
     Math.max(...actionTotals, 0),
   ]);
 
-  chartLineRender(requestsEl, {
-    labels: data.labels,
-    values: data.requests.values,
-    label: "API Requests",
-    color: "#4f8ff7",
+  chartCalendarRender(requestsEl, {
+    days: data.requests?.calendar || [],
     legendContainer: document.querySelector('[data-legend="traffic-requests"]'),
-    padLeft,
   });
 
   chartBarRender(actionsEl, {
@@ -63,7 +59,9 @@ function trafficRender(state = appStateGet()) {
   if (!root) return;
 
   if (state.authenticated && state.page === PAGE_TRAFFIC) {
-    void trafficAnimationFadeIn();
+    if (root.classList.contains(HIDDEN_CLASS)) {
+      void trafficAnimationFadeIn();
+    }
     void trafficLoad();
   } else {
     root.classList.add(HIDDEN_CLASS);

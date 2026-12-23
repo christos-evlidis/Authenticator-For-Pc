@@ -12,7 +12,6 @@ from config import (
 from utils.db import get_connection
 
 VALID_RANGES = frozenset({"1d", "7d", "30d", "365d", "all"})
-MIN_DATA_START_DT = datetime(2026, 6, 6, tzinfo=timezone.utc)
 
 
 def verify_dashboard_credentials(email, password):
@@ -68,7 +67,7 @@ def _build_buckets(range_key, earliest_ts=None):
     if range_key in ("7d", "30d", "365d"):
         days = 7 if range_key == "7d" else (30 if range_key == "30d" else 365)
         end_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
-        start_dt = max(MIN_DATA_START_DT, end_dt - timedelta(days=days))
+        start_dt = end_dt - timedelta(days=days)
         total_days = max(1, (end_dt - start_dt).days)
         buckets = []
         fmt = "%b %d, %Y" if total_days > 30 else "%b %d"
@@ -79,13 +78,14 @@ def _build_buckets(range_key, earliest_ts=None):
         span = total_days * 86400
         return buckets, int(start_dt.timestamp()), int(start_dt.timestamp()) - span
 
-    # "all": exact 1-day buckets from June 6, 2026 (or earliest_ts if later) to today
+    # "all": exact 1-day buckets from earliest recorded timestamp to today
     end_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
-    start_dt = MIN_DATA_START_DT
     if earliest_ts:
-        earliest_dt = datetime.fromtimestamp(earliest_ts, timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-        if earliest_dt > start_dt and earliest_dt < end_dt - timedelta(days=1):
-            start_dt = earliest_dt
+        start_dt = datetime.fromtimestamp(earliest_ts, timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        if start_dt >= end_dt:
+            start_dt = end_dt - timedelta(days=30)
+    else:
+        start_dt = end_dt - timedelta(days=30)
     total_days = max(1, (end_dt - start_dt).days)
     buckets = []
     for i in range(total_days):
@@ -229,6 +229,157 @@ def get_overview_stats(range_key="30d"):
         total_legacy = conn.execute("SELECT COUNT(*) FROM vaults WHERE payload LIKE 'U2FsdGVkX1%'").fetchone()[0]
         total_vaults = conn.execute("SELECT COUNT(*) FROM vaults").fetchone()[0]
         total_other = max(0, total_vaults - total_v2 - total_legacy)
+
+        # 4. Breakdown by Country, Language, OS, Extension Version
+        def _group_sessions(col, limit=8):
+            rows = conn.execute(
+                f"SELECT COALESCE(NULLIF({col}, ''), 'Unknown') AS k, COUNT(*) AS cnt "
+                f"FROM sessions WHERE {col} IS NOT NULL AND {col} != '' GROUP BY k ORDER BY cnt DESC"
+            ).fetchall()
+            items = [{"label": r["k"], "value": r["cnt"]} for r in rows]
+            if len(items) > limit:
+                other_sum = sum(x["value"] for x in items[limit - 1:])
+                items = items[:limit - 1] + [{"label": "Other", "value": other_sum}]
+            return items
+
+        by_country = _group_sessions("country")
+        by_language = _group_sessions("language")
+        by_os = _group_sessions("os")
+        by_ext_version = _group_sessions("ext_version")
+
+        # 5. Vault Size Distribution (KB buckets for Pie Chart)
+        size_rows = conn.execute("SELECT LENGTH(payload) AS sz FROM vaults").fetchall()
+        size_bins = [
+            ("< 1 KB", "#4f8ff7", 0),
+            ("1–5 KB", "#81c995", 0),
+            ("5–20 KB", "#a8c7fa", 0),
+            ("20–50 KB", "#f6c177", 0),
+            ("50+ KB", "#f28b82", 0),
+        ]
+        counts = [0, 0, 0, 0, 0]
+        for r in size_rows:
+            kb = (r["sz"] or 0) / 1024.0
+            if kb < 1:
+                counts[0] += 1
+            elif kb < 5:
+                counts[1] += 1
+            elif kb < 20:
+                counts[2] += 1
+            elif kb < 50:
+                counts[3] += 1
+            else:
+                counts[4] += 1
+        vault_size_dist = [
+            {"label": size_bins[i][0], "color": size_bins[i][1], "value": counts[i]}
+            for i in range(len(size_bins))
+            if counts[i] > 0
+        ]
+
+        # 6. Average Vault Size Over Time (KB per bucket)
+        vsize_rows = conn.execute(
+            "SELECT CAST(strftime('%s', updated_at) AS INTEGER) AS ts, LENGTH(payload) AS sz "
+            "FROM vaults WHERE CAST(strftime('%s', updated_at) AS INTEGER) >= ?",
+            (start_ts,),
+        ).fetchall()
+        vsize_sums = [0.0] * n
+        vsize_cnts = [0] * n
+        for r in vsize_rows:
+            idx = _bucket_index(r["ts"], buckets)
+            if idx >= 0:
+                vsize_sums[idx] += (r["sz"] or 0) / 1024.0
+                vsize_cnts[idx] += 1
+        avg_vault_size = [
+            round(vsize_sums[i] / vsize_cnts[i], 2) if vsize_cnts[i] > 0 else 0
+            for i in range(n)
+        ]
+
+        # 7. Vault Actions, Traffic by Hour of Day, Errors (4xx/5xx), API Latency
+        ev_rows = conn.execute(
+            "SELECT action, status, latency_ms, created_at FROM activity_events WHERE created_at >= ?",
+            (start_ts,),
+        ).fetchall()
+        va_keys = [
+            ("vault_add", "Add", "#4f8ff7"),
+            ("vault_edit", "Edit", "#a8c7fa"),
+            ("vault_delete", "Delete", "#f28b82"),
+            ("vault_reorder", "Reorder", "#f6c177"),
+            ("vault_hotp_counter", "HOTP", "#c4a7e7"),
+            ("vault_migrate", "Migrate", "#81c995"),
+            ("vault_write", "Write", "#6b7280"),
+        ]
+        va_map = {k: [0] * n for k, _, _ in va_keys}
+        hour_counts = [0] * 24
+        err_4xx = [0] * n
+        err_5xx = [0] * n
+        lat_sums = [0.0] * n
+        lat_cnts = [0] * n
+
+        for r in ev_rows:
+            ts = r["created_at"]
+            idx = _bucket_index(ts, buckets)
+            hr = datetime.fromtimestamp(ts, tz=timezone.utc).hour
+            hour_counts[hr] += 1
+            if idx >= 0:
+                act = r["action"] or ""
+                if act in va_map:
+                    va_map[act][idx] += 1
+                st = r["status"] or 200
+                if 400 <= st < 500:
+                    err_4xx[idx] += 1
+                elif st >= 500:
+                    err_5xx[idx] += 1
+                if r["latency_ms"] is not None:
+                    lat_sums[idx] += float(r["latency_ms"])
+                    lat_cnts[idx] += 1
+
+        latency_values = [
+            round(lat_sums[i] / lat_cnts[i], 1) if lat_cnts[i] > 0 else 0
+            for i in range(n)
+        ]
+        vault_actions_series = [
+            {"name": label, "color": color, "values": va_map[k]}
+            for k, label, color in va_keys
+        ]
+
+        # 8. System Metrics (CPU %, RAM %, Disk %, DB Size MB)
+        sys_rows = conn.execute(
+            "SELECT cpu_pct, ram_pct, disk_pct, db_size_mb, created_at FROM system_metrics WHERE created_at >= ?",
+            (start_ts,),
+        ).fetchall()
+        cpu_s, ram_s, disk_s, db_s, sys_c = [0.0] * n, [0.0] * n, [0.0] * n, [0.0] * n, [0] * n
+        for r in sys_rows:
+            idx = _bucket_index(r["created_at"], buckets)
+            if idx >= 0:
+                cpu_s[idx] += float(r["cpu_pct"] or 0)
+                ram_s[idx] += float(r["ram_pct"] or 0)
+                disk_s[idx] += float(r["disk_pct"] or 0)
+                db_s[idx] += float(r["db_size_mb"] or 0)
+                sys_c[idx] += 1
+        cpu_values = [round(cpu_s[i] / sys_c[i], 1) if sys_c[i] > 0 else 0 for i in range(n)]
+        ram_values = [round(ram_s[i] / sys_c[i], 1) if sys_c[i] > 0 else 0 for i in range(n)]
+        disk_values = [round(disk_s[i] / sys_c[i], 1) if sys_c[i] > 0 else 0 for i in range(n)]
+        db_values = [round(db_s[i] / sys_c[i], 2) if sys_c[i] > 0 else 0 for i in range(n)]
+        # 9. API Requests Calendar & Actions Breakdown (available as Overview widgets too)
+        cal_cutoff = int((datetime.now(timezone.utc) - timedelta(days=365)).timestamp())
+        req_cal_rows = conn.execute(
+            "SELECT DATE(created_at, 'unixepoch') AS d, COUNT(*) AS cnt FROM activity_events WHERE created_at >= ? GROUP BY d ORDER BY d",
+            (cal_cutoff,),
+        ).fetchall()
+        api_requests_calendar = [{"date": r["d"], "count": r["cnt"]} for r in req_cal_rows if r["d"]]
+        ab_read = [0] * n
+        ab_write = [0] * n
+        ab_auth = [0] * n
+        for r in ev_rows:
+            idx = _bucket_index(r["created_at"], buckets)
+            if idx < 0:
+                continue
+            act = r["action"] or ""
+            if act == "vault_fetch":
+                ab_read[idx] += 1
+            elif act.startswith("vault_"):
+                ab_write[idx] += 1
+            else:
+                ab_auth[idx] += 1
     finally:
         conn.close()
 
@@ -239,6 +390,10 @@ def get_overview_stats(range_key="30d"):
             "total": running,
             "delta": _pct_delta(sum(new_per_bucket), prev_new_sessions),
             "values": cumulative_sessions,
+        },
+        "new_users": {
+            "total": sum(new_per_bucket),
+            "values": new_per_bucket,
         },
         "active": {
             "total": active_total_period,
@@ -251,6 +406,40 @@ def get_overview_stats(range_key="30d"):
                 {"name": "v2 AES-GCM", "color": "#4f8ff7", "values": v2_bars},
                 {"name": "Legacy CryptoJS", "color": "#a8c7fa", "values": legacy_bars},
                 {"name": "Other", "color": "#6b7280", "values": other_bars},
+            ],
+        },
+        "by_country": by_country,
+        "by_language": by_language,
+        "by_os": by_os,
+        "by_ext_version": by_ext_version,
+        "vault_size_dist": vault_size_dist,
+        "avg_vault_size": {"values": avg_vault_size},
+        "vault_actions": {"series": vault_actions_series},
+        "traffic_by_hour": {"values": hour_counts},
+        "errors": {
+            "series": [
+                {"name": "4xx Client", "color": "#f6c177", "values": err_4xx},
+                {"name": "5xx Server", "color": "#f28b82", "values": err_5xx},
+            ],
+        },
+        "latency": {"values": latency_values},
+        "cpu": {"values": cpu_values},
+        "ram": {"values": ram_values},
+        "disk_db": {
+            "series": [
+                {"name": "Disk %", "color": "#4f8ff7", "values": disk_values},
+                {"name": "DB (MB)", "color": "#81c995", "values": db_values},
+            ],
+        },
+        "api_requests": {
+            "total": len(ev_rows),
+            "calendar": api_requests_calendar,
+        },
+        "actions_breakdown": {
+            "series": [
+                {"name": "Vault Reads", "color": "#4f8ff7", "values": ab_read},
+                {"name": "Vault Writes", "color": "#81c995", "values": ab_write},
+                {"name": "Auth / Sessions", "color": "#a8c7fa", "values": ab_auth},
             ],
         },
     }
@@ -310,6 +499,13 @@ def get_traffic_stats(range_key="30d"):
             if prev_start_ts > 0
             else 0
         )
+        # GitHub-style Daily API Requests Calendar (last 365 days)
+        cal_cutoff = int((datetime.now(timezone.utc) - timedelta(days=365)).timestamp())
+        req_cal_rows = conn.execute(
+            "SELECT DATE(created_at, 'unixepoch') AS d, COUNT(*) AS cnt FROM activity_events WHERE created_at >= ? GROUP BY d ORDER BY d",
+            (cal_cutoff,),
+        ).fetchall()
+        requests_calendar = [{"date": r["d"], "count": r["cnt"]} for r in req_cal_rows if r["d"]]
     finally:
         conn.close()
 
@@ -320,6 +516,7 @@ def get_traffic_stats(range_key="30d"):
             "total": total_requests,
             "delta": _pct_delta(total_requests, prev_requests),
             "values": req_per_bucket,
+            "calendar": requests_calendar,
         },
         "actions": {
             "series": [

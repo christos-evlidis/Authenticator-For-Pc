@@ -2,10 +2,19 @@ import { AUTH_API_BASE_URL } from "@/js/const/const.auth.js";
 import { connectionActionFetch } from "@/js/services/connection/action.js";
 import { cryptoDeriveToken } from "@/js/services/crypto/derive.js";
 
+function remoteExtVersion() {
+  try {
+    return chrome?.runtime?.getManifest?.()?.version || "";
+  } catch {
+    return "";
+  }
+}
+
 /** Sends encrypted vault payload to the remote backup API. */
 async function remoteActionBackup(authNumber, encryptedAccounts, expectedRevision, action = null) {
   try {
     const authToken = await cryptoDeriveToken(authNumber);
+    const extVersion = remoteExtVersion();
     const response = await connectionActionFetch(`${AUTH_API_BASE_URL}/vault`, {
       method: "PUT",
       headers: {
@@ -13,6 +22,7 @@ async function remoteActionBackup(authNumber, encryptedAccounts, expectedRevisio
         Authorization: `Bearer ${authToken}`,
         ...(Number.isInteger(expectedRevision) ? { "If-Match": String(expectedRevision) } : {}),
         ...(action ? { "X-Vault-Action": action } : {}),
+        ...(extVersion ? { "X-Ext-Version": extVersion } : {}),
       },
       body: JSON.stringify({ payload: encryptedAccounts }),
     });
@@ -35,10 +45,12 @@ async function remoteActionBackup(authNumber, encryptedAccounts, expectedRevisio
 async function remoteActionRestore(authNumber) {
   try {
     const authToken = await cryptoDeriveToken(authNumber);
+    const extVersion = remoteExtVersion();
     const response = await connectionActionFetch(`${AUTH_API_BASE_URL}/vault`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${authToken}`,
+        ...(extVersion ? { "X-Ext-Version": extVersion } : {}),
       },
     });
 

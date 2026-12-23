@@ -57,6 +57,14 @@ def init_db():
         session_columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
         if "last_seen_at" not in session_columns:
             conn.execute("ALTER TABLE sessions ADD COLUMN last_seen_at TIMESTAMP")
+        if "os" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN os TEXT")
+        if "language" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN language TEXT")
+        if "country" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN country TEXT")
+        if "ext_version" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN ext_version TEXT")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS activity_events (
@@ -74,6 +82,25 @@ def init_db():
         )
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_activity_action_created ON activity_events (action, created_at)"
+        )
+        act_columns = {row["name"] for row in conn.execute("PRAGMA table_info(activity_events)")}
+        if "latency_ms" not in act_columns:
+            conn.execute("ALTER TABLE activity_events ADD COLUMN latency_ms REAL")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS system_metrics (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cpu_pct REAL NOT NULL,
+                ram_pct REAL NOT NULL,
+                ram_used_mb REAL NOT NULL,
+                disk_pct REAL NOT NULL,
+                db_size_mb REAL NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_system_metrics_created ON system_metrics (created_at)"
         )
         conn.commit()
     except Exception:

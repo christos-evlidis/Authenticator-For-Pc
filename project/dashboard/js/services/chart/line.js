@@ -19,10 +19,18 @@ export function chartLineRender(container, { labels = [], values = [], label = "
   if (!count) return;
 
   const rawMax = Math.max(...values, 0);
+  if (rawMax <= 0) {
+    const empty = document.createElement("div");
+    empty.className = "dash-chart__empty";
+    empty.textContent = "No Data.";
+    container.append(empty);
+    legendContainer?.replaceChildren();
+    return;
+  }
   const maxVal = chartAxisNiceMax(rawMax);
 
-  const W = Math.max(320, Math.round(container.clientWidth || 760));
-  const H = 260;
+  const W = Math.max(200, Math.round(container.clientWidth || 760));
+  const H = Math.max(80, Math.round(container.clientHeight || 260));
   const pad = { top: 10, right: 0, bottom: 28, left: padLeft ?? chartAxisComputeLeftPad([rawMax]) };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
