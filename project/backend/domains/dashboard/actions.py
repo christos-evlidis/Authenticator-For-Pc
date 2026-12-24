@@ -12,6 +12,7 @@ from config import (
 from utils.db import get_connection
 
 VALID_RANGES = frozenset({"1d", "7d", "30d", "365d", "all"})
+SERIES_COLORS = ("#1d4ed8", "#2563eb", "#4f8ff7", "#60a5fa", "#93c5fd", "#bfdbfe", "#dbeafe")
 
 
 def verify_dashboard_credentials(email, password):
@@ -251,11 +252,11 @@ def get_overview_stats(range_key="30d"):
         # 5. Vault Size Distribution (KB buckets for Pie Chart)
         size_rows = conn.execute("SELECT LENGTH(payload) AS sz FROM vaults").fetchall()
         size_bins = [
-            ("< 1 KB", "#4f8ff7", 0),
-            ("1–5 KB", "#81c995", 0),
-            ("5–20 KB", "#a8c7fa", 0),
-            ("20–50 KB", "#f6c177", 0),
-            ("50+ KB", "#f28b82", 0),
+            ("< 1 KB", SERIES_COLORS[0], 0),
+            ("1–5 KB", SERIES_COLORS[1], 0),
+            ("5–20 KB", SERIES_COLORS[2], 0),
+            ("20–50 KB", SERIES_COLORS[3], 0),
+            ("50+ KB", SERIES_COLORS[4], 0),
         ]
         counts = [0, 0, 0, 0, 0]
         for r in size_rows:
@@ -300,16 +301,15 @@ def get_overview_stats(range_key="30d"):
             (start_ts,),
         ).fetchall()
         va_keys = [
-            ("vault_add", "Add", "#4f8ff7"),
-            ("vault_edit", "Edit", "#a8c7fa"),
-            ("vault_delete", "Delete", "#f28b82"),
-            ("vault_reorder", "Reorder", "#f6c177"),
-            ("vault_hotp_counter", "HOTP", "#c4a7e7"),
-            ("vault_migrate", "Migrate", "#81c995"),
-            ("vault_write", "Write", "#6b7280"),
+            ("vault_add", "Add", SERIES_COLORS[0]),
+            ("vault_edit", "Edit", SERIES_COLORS[1]),
+            ("vault_delete", "Delete", SERIES_COLORS[2]),
+            ("vault_reorder", "Reorder", SERIES_COLORS[3]),
+            ("vault_hotp_counter", "HOTP", SERIES_COLORS[4]),
+            ("vault_migrate", "Migrate", SERIES_COLORS[5]),
+            ("vault_write", "Write", SERIES_COLORS[6]),
         ]
         va_map = {k: [0] * n for k, _, _ in va_keys}
-        hour_counts = [0] * 24
         err_4xx = [0] * n
         err_5xx = [0] * n
         lat_sums = [0.0] * n
@@ -318,8 +318,6 @@ def get_overview_stats(range_key="30d"):
         for r in ev_rows:
             ts = r["created_at"]
             idx = _bucket_index(ts, buckets)
-            hr = datetime.fromtimestamp(ts, tz=timezone.utc).hour
-            hour_counts[hr] += 1
             if idx >= 0:
                 act = r["action"] or ""
                 if act in va_map:
@@ -409,9 +407,9 @@ def get_overview_stats(range_key="30d"):
         "vaults": {
             "totals": {"v2": total_v2, "legacy": total_legacy, "other": total_other},
             "series": [
-                {"name": "v2 AES-GCM", "color": "#4f8ff7", "values": v2_bars},
-                {"name": "Legacy CryptoJS", "color": "#a8c7fa", "values": legacy_bars},
-                {"name": "Other", "color": "#6b7280", "values": other_bars},
+                {"name": "v2 AES-GCM", "color": SERIES_COLORS[0], "values": v2_bars},
+                {"name": "Legacy CryptoJS", "color": SERIES_COLORS[1], "values": legacy_bars},
+                {"name": "Other", "color": SERIES_COLORS[2], "values": other_bars},
             ],
         },
         "by_country": by_country,
@@ -422,11 +420,10 @@ def get_overview_stats(range_key="30d"):
         "vault_size_dist": vault_size_dist,
         "avg_vault_size": {"values": avg_vault_size},
         "vault_actions": {"series": vault_actions_series},
-        "traffic_by_hour": {"values": hour_counts},
         "errors": {
             "series": [
-                {"name": "4xx Client", "color": "#f6c177", "values": err_4xx},
-                {"name": "5xx Server", "color": "#f28b82", "values": err_5xx},
+                {"name": "4xx Client", "color": SERIES_COLORS[0], "values": err_4xx},
+                {"name": "5xx Server", "color": SERIES_COLORS[1], "values": err_5xx},
             ],
         },
         "latency": {"values": latency_values},
@@ -434,14 +431,14 @@ def get_overview_stats(range_key="30d"):
         "ram": {"values": ram_values},
         "disk_db": {
             "series": [
-                {"name": "Disk %", "color": "#4f8ff7", "values": disk_values},
-                {"name": "DB (MB)", "color": "#81c995", "values": db_values},
+                {"name": "Disk %", "color": SERIES_COLORS[0], "values": disk_values},
+                {"name": "DB (MB)", "color": SERIES_COLORS[1], "values": db_values},
             ],
         },
         "network": {
             "series": [
-                {"name": "RX (MB)", "color": "#4f8ff7", "values": net_rx_values},
-                {"name": "TX (MB)", "color": "#a8c7fa", "values": net_tx_values},
+                {"name": "RX (MB)", "color": SERIES_COLORS[0], "values": net_rx_values},
+                {"name": "TX (MB)", "color": SERIES_COLORS[1], "values": net_tx_values},
             ],
         },
         "api_requests": {
@@ -450,9 +447,9 @@ def get_overview_stats(range_key="30d"):
         },
         "actions_breakdown": {
             "series": [
-                {"name": "Vault Reads", "color": "#4f8ff7", "values": ab_read},
-                {"name": "Vault Writes", "color": "#81c995", "values": ab_write},
-                {"name": "Auth / Sessions", "color": "#a8c7fa", "values": ab_auth},
+                {"name": "Vault Reads", "color": SERIES_COLORS[0], "values": ab_read},
+                {"name": "Vault Writes", "color": SERIES_COLORS[1], "values": ab_write},
+                {"name": "Auth / Sessions", "color": SERIES_COLORS[2], "values": ab_auth},
             ],
         },
     }

@@ -10,7 +10,9 @@ function svgEl(tag, attrs = {}) {
   return el;
 }
 
-/** Renders a stacked vertical bar chart matching Chrome Web Store analytics style. */
+const BAR_PALETTE = ["#1d4ed8", "#2563eb", "#4f8ff7", "#60a5fa", "#93c5fd", "#bfdbfe", "#dbeafe"];
+
+/** Renders a stacked vertical bar chart with largest series at the bottom in darkest blue -> lighter upward. */
 export function chartBarRender(container, { labels = [], series = [], legendContainer = null, padLeft = null }) {
   if (!container) return;
   container.replaceChildren();
@@ -18,8 +20,20 @@ export function chartBarRender(container, { labels = [], series = [], legendCont
   const count = labels.length;
   if (!count) return;
 
+  // Sort series by total value descending: largest gets darkest blue (bottom), smallest gets lightest (top)
+  const orderedSeries = [...series]
+    .map((s) => ({
+      ...s,
+      _total: (s.values || []).reduce((acc, v) => acc + (Number(v) || 0), 0),
+    }))
+    .sort((a, b) => b._total - a._total)
+    .map((s, idx) => ({
+      ...s,
+      color: BAR_PALETTE[idx % BAR_PALETTE.length],
+    }));
+
   const totals = labels.map((_, i) =>
-    series.reduce((sum, s) => sum + (Number(s.values?.[i]) || 0), 0),
+    orderedSeries.reduce((sum, s) => sum + (Number(s.values?.[i]) || 0), 0),
   );
   const rawMax = Math.max(...totals, 0);
   if (rawMax <= 0) {
@@ -80,9 +94,8 @@ export function chartBarRender(container, { labels = [], series = [], legendCont
     const x = pad.left + i * slotW + (slotW - barW) / 2;
     let yCursor = pad.top + plotH;
 
-    // Draw stacked segments bottom-up (flat bottom, rounded top on topmost segment, 1px divider between segments)
-    const activeSegs = [...series]
-      .reverse()
+    // Draw stacked segments bottom-up: largest (darkest blue) at bottom -> lighter upward
+    const activeSegs = orderedSeries
       .map((s) => ({ name: s.name, color: s.color, val: Number(s.values?.[i]) || 0 }))
       .filter((s) => s.val > 0);
 
@@ -127,15 +140,16 @@ export function chartBarRender(container, { labels = [], series = [], legendCont
       class: "dash-chart__hit",
     });
     hit.addEventListener("mouseenter", () => {
-      const lines = series
+      const lines = orderedSeries
         .map((s) => `<div class="dash-chart__tt-row"><span class="dash-chart__tt-dot" style="background:${s.color}"></span><span>${s.name}</span><strong>${(s.values?.[i] ?? 0).toLocaleString()}</strong></div>`)
         .join("");
       tooltip.innerHTML = `<div class="dash-chart__tt-title">${labels[i]}</div>${lines}`;
       tooltip.classList.remove("is-hidden");
       const wrapW = wrap.clientWidth;
       const ttW = tooltip.offsetWidth;
+      const minLeftPx = (pad.left / W) * wrapW;
       const centerPx = ((pad.left + (i + 0.5) * slotW) / W) * wrapW;
-      const leftPx = Math.min(wrapW - ttW, Math.max(0, centerPx - ttW / 2));
+      const leftPx = Math.min(wrapW - ttW, Math.max(minLeftPx, centerPx - ttW / 2));
       tooltip.style.left = `${leftPx}px`;
     });
     hit.addEventListener("mouseleave", () => {
@@ -159,7 +173,7 @@ export function chartBarRender(container, { labels = [], series = [], legendCont
 
   if (legendContainer) {
     legendContainer.replaceChildren();
-    series.forEach((s) => {
+    orderedSeries.forEach((s) => {
       const item = document.createElement("span");
       item.className = "dash-chart__legend-item";
       item.innerHTML = `<span class="dash-chart__legend-swatch" style="background:${s.color}"></span><span>${s.name}</span>`;

@@ -27,8 +27,8 @@ async function appInit() {
   const path = window.location.pathname;
   const page = resolvePage(path);
 
-  if (authenticated && path === ROUTE_LOGIN) {
-    window.history.replaceState(null, "", ROUTE_DASHBOARD);
+  if (authenticated && (path === ROUTE_LOGIN || path === ROUTE_DASHBOARD || path === `${ROUTE_DASHBOARD}/`)) {
+    window.history.replaceState(null, "", `${ROUTE_DASHBOARD}/${PAGE_OVERVIEW}`);
   } else if (!authenticated && path !== ROUTE_LOGIN) {
     window.history.replaceState(null, "", ROUTE_LOGIN);
   }

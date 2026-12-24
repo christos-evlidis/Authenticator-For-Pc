@@ -5,7 +5,6 @@ import { chartAxisComputeLeftPad } from "../../services/chart/axis.js";
 import { chartBarRender } from "../../services/chart/bar.js";
 import { chartCalendarRender } from "../../services/chart/calendar.js";
 import { chartHbarRender } from "../../services/chart/hbar.js";
-import { chartHoursRender } from "../../services/chart/hours.js";
 import { chartLineRender } from "../../services/chart/line.js";
 import { chartPieRender } from "../../services/chart/pie.js";
 import { statsApiOverview } from "../../services/stats/api.js";
@@ -50,7 +49,6 @@ const WIDGETS = [
   { id: "by-ext-version", title: "Users By Extension Version", kind: "hbar", allowedSpans: [1, 2], defaultSpan: 2 },
   { id: "avg-vault-size", title: "Average Vault Size Over Time", kind: "line", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "vault-actions", title: "Vault Actions Over Time", kind: "bar", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
-  { id: "traffic-hours", title: "Traffic By Hour Of Day", kind: "hours", allowedSpans: [2, 3], defaultSpan: 3 },
   { id: "errors", title: "Error Requests Over Time", kind: "bar", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "latency", title: "API Response Time Over Time", kind: "line", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
   { id: "cpu", title: "CPU Usage Over Time", kind: "line", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
@@ -617,7 +615,7 @@ function renderSingleWidget(id, chartEl, legendEl, data, padLeft) {
       chartBarRender(chartEl, { labels: data.labels, series: data.vaults.series, legendContainer: legendEl, padLeft });
       break;
     case "active":
-      chartLineRender(chartEl, { labels: data.labels, values: data.active.values, label: "Active Users", color: "#81c995", legendContainer: legendEl, padLeft });
+      chartLineRender(chartEl, { labels: data.labels, values: data.active.values, label: "Active Users", color: "#4f8ff7", legendContainer: legendEl, padLeft });
       break;
     case "new-users":
       chartLineRender(chartEl, { labels: data.labels, values: data.new_users?.values || [], label: "New Users", color: "#4f8ff7", legendContainer: legendEl, padLeft });
@@ -629,37 +627,34 @@ function renderSingleWidget(id, chartEl, legendEl, data, padLeft) {
       chartHbarRender(chartEl, { items: data.by_country || [], color: "#4f8ff7" });
       break;
     case "by-language":
-      chartHbarRender(chartEl, { items: (data.by_language || []).map((it) => ({ ...it, label: formatLanguageLabel(it.label) })), color: "#81c995" });
+      chartHbarRender(chartEl, { items: (data.by_language || []).map((it) => ({ ...it, label: formatLanguageLabel(it.label) })), color: "#4f8ff7" });
       break;
     case "by-os":
-      chartHbarRender(chartEl, { items: data.by_os || [], color: "#a8c7fa" });
+      chartHbarRender(chartEl, { items: data.by_os || [], color: "#4f8ff7" });
       break;
     case "by-browser":
-      chartHbarRender(chartEl, { items: data.by_browser || [], color: "#f6c177" });
+      chartHbarRender(chartEl, { items: data.by_browser || [], color: "#4f8ff7" });
       break;
     case "by-ext-version":
-      chartHbarRender(chartEl, { items: data.by_ext_version || [], color: "#c4a7e7" });
+      chartHbarRender(chartEl, { items: data.by_ext_version || [], color: "#4f8ff7" });
       break;
     case "avg-vault-size":
-      chartLineRender(chartEl, { labels: data.labels, values: data.avg_vault_size?.values || [], label: "Avg KB", color: "#a8c7fa", legendContainer: legendEl, padLeft });
+      chartLineRender(chartEl, { labels: data.labels, values: data.avg_vault_size?.values || [], label: "Avg KB", color: "#4f8ff7", legendContainer: legendEl, padLeft });
       break;
     case "vault-actions":
       chartBarRender(chartEl, { labels: data.labels, series: data.vault_actions?.series || [], legendContainer: legendEl, padLeft });
-      break;
-    case "traffic-hours":
-      chartHoursRender(chartEl, { values: data.traffic_by_hour?.values || [] });
       break;
     case "errors":
       chartBarRender(chartEl, { labels: data.labels, series: data.errors?.series || [], legendContainer: legendEl, padLeft });
       break;
     case "latency":
-      chartLineRender(chartEl, { labels: data.labels, values: data.latency?.values || [], label: "Avg ms", color: "#f6c177", legendContainer: legendEl, padLeft });
+      chartLineRender(chartEl, { labels: data.labels, values: data.latency?.values || [], label: "Avg ms", color: "#4f8ff7", legendContainer: legendEl, padLeft });
       break;
     case "cpu":
       chartLineRender(chartEl, { labels: data.labels, values: data.cpu?.values || [], label: "CPU %", color: "#4f8ff7", legendContainer: legendEl, padLeft });
       break;
     case "ram":
-      chartLineRender(chartEl, { labels: data.labels, values: data.ram?.values || [], label: "RAM %", color: "#c4a7e7", legendContainer: legendEl, padLeft });
+      chartLineRender(chartEl, { labels: data.labels, values: data.ram?.values || [], label: "RAM %", color: "#4f8ff7", legendContainer: legendEl, padLeft });
       break;
     case "disk-db":
       chartBarRender(chartEl, { labels: data.labels, series: data.disk_db?.series || [], legendContainer: legendEl, padLeft });
@@ -932,7 +927,7 @@ function renderCharts(data) {
     labels: data.labels,
     values: data.active.values,
     label: "Active Users",
-    color: "#81c995",
+    color: "#4f8ff7",
     legendContainer: leg("active"),
     padLeft,
   });
@@ -955,17 +950,17 @@ function renderCharts(data) {
   chartHbarRender(el("by-country"), { items: data.by_country || [], color: "#4f8ff7" });
   chartHbarRender(el("by-language"), {
     items: (data.by_language || []).map((it) => ({ ...it, label: formatLanguageLabel(it.label) })),
-    color: "#81c995",
+    color: "#4f8ff7",
   });
-  chartHbarRender(el("by-os"), { items: data.by_os || [], color: "#a8c7fa" });
-  chartHbarRender(el("by-browser"), { items: data.by_browser || [], color: "#f6c177" });
-  chartHbarRender(el("by-ext-version"), { items: data.by_ext_version || [], color: "#c4a7e7" });
+  chartHbarRender(el("by-os"), { items: data.by_os || [], color: "#4f8ff7" });
+  chartHbarRender(el("by-browser"), { items: data.by_browser || [], color: "#4f8ff7" });
+  chartHbarRender(el("by-ext-version"), { items: data.by_ext_version || [], color: "#4f8ff7" });
 
   chartLineRender(el("avg-vault-size"), {
     labels: data.labels,
     values: data.avg_vault_size?.values || [],
     label: "Avg KB",
-    color: "#a8c7fa",
+    color: "#4f8ff7",
     legendContainer: leg("avg-vault-size"),
     padLeft,
   });
@@ -975,10 +970,6 @@ function renderCharts(data) {
     series: data.vault_actions?.series || [],
     legendContainer: leg("vault-actions"),
     padLeft,
-  });
-
-  chartHoursRender(el("traffic-hours"), {
-    values: data.traffic_by_hour?.values || [],
   });
 
   chartBarRender(el("errors"), {
@@ -992,7 +983,7 @@ function renderCharts(data) {
     labels: data.labels,
     values: data.latency?.values || [],
     label: "Avg ms",
-    color: "#f6c177",
+    color: "#4f8ff7",
     legendContainer: leg("latency"),
     padLeft,
   });
@@ -1010,7 +1001,7 @@ function renderCharts(data) {
     labels: data.labels,
     values: data.ram?.values || [],
     label: "RAM %",
-    color: "#c4a7e7",
+    color: "#4f8ff7",
     legendContainer: leg("ram"),
     padLeft,
   });
@@ -1084,7 +1075,7 @@ function overviewInit() {
   editBtn?.addEventListener("click", () => {
     isEditing = !isEditing;
     editBtn.classList.toggle("is-active", isEditing);
-    addBtn?.classList.toggle(HIDDEN_CLASS, !isEditing);
+    addBtn?.classList.toggle(HIDDEN_CLASS, !isEditing || appStateGet().page !== PAGE_OVERVIEW);
     document.querySelector(OVERVIEW_ROOT_SELECTOR)?.classList.toggle("is-editing", isEditing);
   });
 

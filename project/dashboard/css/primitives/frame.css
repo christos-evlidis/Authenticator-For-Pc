@@ -526,35 +526,6 @@ body:not(.theme-dark) .dash-theme-btn__icon--sun {
   font-size: 9px;
 }
 
-.dash-picker__mini .dash-hours {
-  gap: 4px;
-  padding: 0;
-  height: 100%;
-}
-
-.dash-picker__mini .dash-hours__grid {
-  gap: 4px;
-  flex: 1;
-}
-
-.dash-picker__mini .dash-hours__cell {
-  padding: 4px 2px;
-  gap: 1px;
-  border-radius: 6px;
-}
-
-.dash-picker__mini .dash-hours__hour {
-  font-size: 9px;
-}
-
-.dash-picker__mini .dash-hours__count {
-  font-size: 11px;
-}
-
-.dash-picker__mini .dash-hours__footer {
-  display: none;
-}
-
 .dash-picker__mini .dash-hbar {
   gap: 6px;
   padding: 2px 0;
@@ -597,7 +568,11 @@ body:not(.theme-dark) .dash-theme-btn__icon--sun {
   background: var(--color-error-hover);
 }
 
-.dash-overview.is-editing .dash-panel {
+.dash-overview.is-editing .dash-panel,
+.dash-users.is-editing .dash-panel,
+.dash-vaults.is-editing .dash-panel,
+.dash-traffic.is-editing .dash-panel,
+.dash-system.is-editing .dash-panel {
   position: relative;
   outline: 1px dashed var(--color-border-primary);
   outline-offset: -1px;
@@ -605,7 +580,11 @@ body:not(.theme-dark) .dash-theme-btn__icon--sun {
   user-select: none;
 }
 
-.dash-overview.is-editing .dash-chart {
+.dash-overview.is-editing .dash-chart,
+.dash-users.is-editing .dash-chart,
+.dash-vaults.is-editing .dash-chart,
+.dash-traffic.is-editing .dash-chart,
+.dash-system.is-editing .dash-chart {
   pointer-events: none;
 }
 
@@ -643,7 +622,11 @@ body:not(.theme-dark) .dash-theme-btn__icon--sun {
   transition: background-color var(--hover-ms) ease;
 }
 
-.dash-overview.is-editing .dash-panel__resize-handle {
+.dash-overview.is-editing .dash-panel__resize-handle,
+.dash-users.is-editing .dash-panel__resize-handle,
+.dash-vaults.is-editing .dash-panel__resize-handle,
+.dash-traffic.is-editing .dash-panel__resize-handle,
+.dash-system.is-editing .dash-panel__resize-handle {
   display: block;
 }
 
@@ -1079,71 +1062,6 @@ body:not(.theme-dark) .dash-theme-btn__icon--sun {
   color: var(--color-text-secondary);
 }
 
-/* 24-Hour Intensity Heatmap Grid */
-.dash-hours {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 6px 0;
-}
-
-.dash-hours__grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 8px;
-}
-
-@media (max-width: 960px) {
-  .dash-hours__grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-.dash-hours__cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 14px 6px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-tertiary);
-  transition: transform 150ms ease, background-color var(--theme-ms) ease;
-  cursor: default;
-}
-
-.dash-hours__cell:hover {
-  transform: translateY(-2px);
-}
-
-.dash-hours__hour {
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-
-.dash-hours__count {
-  font-size: 14px;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-
-.dash-hours__cell.is-active .dash-hours__hour,
-.dash-hours__cell.is-active .dash-hours__count {
-  color: #ffffff;
-}
-
-.dash-hours__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-}
-
-.dash-hours__footer strong {
-  color: var(--color-text-primary);
-}
-
 /* GitHub-Style Activity Calendar Heatmap */
 .dash-cal {
   display: flex;
@@ -1164,11 +1082,6 @@ body:not(.theme-dark) .dash-theme-btn__icon--sun {
 .dash-cal__cell {
   border-radius: 3px;
   background: var(--color-surface-tertiary);
-  transition: transform 120ms ease, background-color var(--theme-ms) ease;
-}
-
-.dash-cal__cell:hover {
-  transform: scale(1.2);
 }
 
 .dash-cal__cell.lvl-1 { background: #1e3a5f; }

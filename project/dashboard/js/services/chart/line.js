@@ -128,8 +128,9 @@ export function chartLineRender(container, { labels = [], values = [], label = "
       tooltip.classList.remove("is-hidden");
       const wrapW = wrap.clientWidth;
       const ttW = tooltip.offsetWidth;
+      const minLeftPx = (pad.left / W) * wrapW;
       const centerPx = (p.x / W) * wrapW;
-      const leftPx = Math.min(wrapW - ttW, Math.max(0, centerPx - ttW / 2));
+      const leftPx = Math.min(wrapW - ttW, Math.max(minLeftPx, centerPx - ttW / 2));
       tooltip.style.left = `${leftPx}px`;
     });
     hit.addEventListener("mouseleave", () => {

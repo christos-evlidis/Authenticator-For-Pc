@@ -1,15 +1,23 @@
 import { appStateGet, appStateSet, appStateSubscribe } from "../../app/app.state.js";
 import { PAGE_TRAFFIC, ROUTE_LOGIN } from "../../const/const.api.js";
-import { HIDDEN_CLASS, TRAFFIC_ROOT_SELECTOR } from "../../const/const.sections.js";
+import { ACTIVE_CLASS, HIDDEN_CLASS, TRAFFIC_ROOT_SELECTOR } from "../../const/const.sections.js";
 import { chartAxisComputeLeftPad } from "../../services/chart/axis.js";
 import { chartBarRender } from "../../services/chart/bar.js";
 import { chartCalendarRender } from "../../services/chart/calendar.js";
-import { chartHoursRender } from "../../services/chart/hours.js";
 import { chartLineRender } from "../../services/chart/line.js";
+import { layoutGridCreate } from "../../services/layout/grid.js";
 import { statsApiOverview } from "../../services/stats/api.js";
 import { trafficAnimationFadeIn } from "./traffic.animation.js";
 
+const TRAFFIC_WIDGETS = [
+  { id: "traffic-requests", title: "API Requests Over Time", allowedSpans: [3], defaultSpan: 3, metricField: "traffic-total", hasLegend: true },
+  { id: "traffic-actions", title: "Actions Breakdown Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+  { id: "traffic-errors", title: "Error Requests Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+  { id: "traffic-latency", title: "API Response Time Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+];
+
 let trafficReqId = 0;
+let currentPadLeft = 28;
 
 function seriesMax(labels, series = []) {
   return Math.max(
@@ -18,26 +26,36 @@ function seriesMax(labels, series = []) {
   );
 }
 
+const grid = layoutGridCreate({
+  storageKey: "dash_layout_traffic_v1",
+  rootSelector: TRAFFIC_ROOT_SELECTOR,
+  widgets: TRAFFIC_WIDGETS,
+  renderWidget(id, chartEl, legendEl, data) {
+    if (!chartEl || !data) return;
+    switch (id) {
+      case "traffic-requests":
+        chartCalendarRender(chartEl, { days: data.api_requests?.calendar || [], legendContainer: legendEl });
+        break;
+      case "traffic-actions":
+        chartBarRender(chartEl, { labels: data.labels, series: data.actions_breakdown?.series || [], legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      case "traffic-errors":
+        chartBarRender(chartEl, { labels: data.labels, series: data.errors?.series || [], legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      case "traffic-latency":
+        chartLineRender(chartEl, { labels: data.labels, values: data.latency?.values || [], label: "Avg ms", color: "#4f8ff7", legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      default:
+        break;
+    }
+  },
+});
+
 async function trafficLoad() {
   const reqId = ++trafficReqId;
   const { range } = appStateGet();
 
-  const totalEl = document.querySelector('[data-field="traffic-total"]');
-  if (totalEl) totalEl.textContent = "";
-
-  const keys = [
-    "traffic-requests",
-    "traffic-actions",
-    "traffic-hours",
-    "traffic-errors",
-    "traffic-latency",
-  ];
-  const els = {};
-  keys.forEach((k) => {
-    const el = document.querySelector(`[data-chart="${k}"]`);
-    el?.replaceChildren();
-    els[k] = el;
-  });
+  grid.buildDom();
 
   const [data] = await Promise.all([
     statsApiOverview(range),
@@ -50,45 +68,16 @@ async function trafficLoad() {
     return;
   }
 
+  const totalEl = document.querySelector('[data-field="traffic-total"]');
   if (totalEl) totalEl.textContent = (data.api_requests?.total ?? 0).toLocaleString();
 
-  const padLeft = chartAxisComputeLeftPad([
+  currentPadLeft = chartAxisComputeLeftPad([
     seriesMax(data.labels, data.actions_breakdown?.series),
     seriesMax(data.labels, data.errors?.series),
     Math.max(...(data.latency?.values || []), 0),
   ]);
 
-  chartCalendarRender(els["traffic-requests"], {
-    days: data.api_requests?.calendar || [],
-    legendContainer: document.querySelector('[data-legend="traffic-requests"]'),
-  });
-
-  chartBarRender(els["traffic-actions"], {
-    labels: data.labels,
-    series: data.actions_breakdown?.series || [],
-    legendContainer: document.querySelector('[data-legend="traffic-actions"]'),
-    padLeft,
-  });
-
-  chartHoursRender(els["traffic-hours"], {
-    values: data.traffic_by_hour?.values || [],
-  });
-
-  chartBarRender(els["traffic-errors"], {
-    labels: data.labels,
-    series: data.errors?.series || [],
-    legendContainer: document.querySelector('[data-legend="traffic-errors"]'),
-    padLeft,
-  });
-
-  chartLineRender(els["traffic-latency"], {
-    labels: data.labels,
-    values: data.latency?.values || [],
-    label: "Avg ms",
-    color: "#f6c177",
-    legendContainer: document.querySelector('[data-legend="traffic-latency"]'),
-    padLeft,
-  });
+  grid.renderAll(data);
 }
 
 function trafficRender(state = appStateGet()) {
@@ -106,6 +95,11 @@ function trafficRender(state = appStateGet()) {
 }
 
 function trafficInit() {
+  const editBtn = document.querySelector('[data-action="toggle-edit"]');
+  editBtn?.addEventListener("click", () => {
+    grid.setEditing(editBtn.classList.contains(ACTIVE_CLASS));
+  });
+
   trafficRender();
   appStateSubscribe(trafficRender);
 }

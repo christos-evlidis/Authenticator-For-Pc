@@ -1,13 +1,22 @@
 import { appStateGet, appStateSet, appStateSubscribe } from "../../app/app.state.js";
 import { PAGE_SYSTEM, ROUTE_LOGIN } from "../../const/const.api.js";
-import { HIDDEN_CLASS, SYSTEM_ROOT_SELECTOR } from "../../const/const.sections.js";
+import { ACTIVE_CLASS, HIDDEN_CLASS, SYSTEM_ROOT_SELECTOR } from "../../const/const.sections.js";
 import { chartAxisComputeLeftPad } from "../../services/chart/axis.js";
 import { chartBarRender } from "../../services/chart/bar.js";
 import { chartLineRender } from "../../services/chart/line.js";
+import { layoutGridCreate } from "../../services/layout/grid.js";
 import { statsApiOverview } from "../../services/stats/api.js";
 import { systemAnimationFadeIn } from "./system.animation.js";
 
+const SYSTEM_WIDGETS = [
+  { id: "system-cpu", title: "CPU Usage Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+  { id: "system-ram", title: "RAM Usage Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+  { id: "system-disk-db", title: "Disk & Database Size Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+  { id: "system-network", title: "Network Bandwidth Over Time", allowedSpans: [2, 3], defaultSpan: 3, hasLegend: true },
+];
+
 let systemReqId = 0;
+let currentPadLeft = 28;
 
 function seriesMax(labels, series = []) {
   return Math.max(
@@ -16,17 +25,36 @@ function seriesMax(labels, series = []) {
   );
 }
 
+const grid = layoutGridCreate({
+  storageKey: "dash_layout_system_v1",
+  rootSelector: SYSTEM_ROOT_SELECTOR,
+  widgets: SYSTEM_WIDGETS,
+  renderWidget(id, chartEl, legendEl, data) {
+    if (!chartEl || !data) return;
+    switch (id) {
+      case "system-cpu":
+        chartLineRender(chartEl, { labels: data.labels, values: data.cpu?.values || [], label: "CPU %", color: "#4f8ff7", legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      case "system-ram":
+        chartLineRender(chartEl, { labels: data.labels, values: data.ram?.values || [], label: "RAM %", color: "#4f8ff7", legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      case "system-disk-db":
+        chartBarRender(chartEl, { labels: data.labels, series: data.disk_db?.series || [], legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      case "system-network":
+        chartBarRender(chartEl, { labels: data.labels, series: data.network?.series || [], legendContainer: legendEl, padLeft: currentPadLeft });
+        break;
+      default:
+        break;
+    }
+  },
+});
+
 async function systemLoad() {
   const reqId = ++systemReqId;
   const { range } = appStateGet();
 
-  const keys = ["system-cpu", "system-ram", "system-disk-db", "system-network"];
-  const els = {};
-  keys.forEach((k) => {
-    const el = document.querySelector(`[data-chart="${k}"]`);
-    el?.replaceChildren();
-    els[k] = el;
-  });
+  grid.buildDom();
 
   const [data] = await Promise.all([
     statsApiOverview(range),
@@ -39,44 +67,14 @@ async function systemLoad() {
     return;
   }
 
-  const padLeft = chartAxisComputeLeftPad([
+  currentPadLeft = chartAxisComputeLeftPad([
     Math.max(...(data.cpu?.values || []), 0),
     Math.max(...(data.ram?.values || []), 0),
     seriesMax(data.labels, data.disk_db?.series),
     seriesMax(data.labels, data.network?.series),
   ]);
 
-  chartLineRender(els["system-cpu"], {
-    labels: data.labels,
-    values: data.cpu?.values || [],
-    label: "CPU %",
-    color: "#4f8ff7",
-    legendContainer: document.querySelector('[data-legend="system-cpu"]'),
-    padLeft,
-  });
-
-  chartLineRender(els["system-ram"], {
-    labels: data.labels,
-    values: data.ram?.values || [],
-    label: "RAM %",
-    color: "#c4a7e7",
-    legendContainer: document.querySelector('[data-legend="system-ram"]'),
-    padLeft,
-  });
-
-  chartBarRender(els["system-disk-db"], {
-    labels: data.labels,
-    series: data.disk_db?.series || [],
-    legendContainer: document.querySelector('[data-legend="system-disk-db"]'),
-    padLeft,
-  });
-
-  chartBarRender(els["system-network"], {
-    labels: data.labels,
-    series: data.network?.series || [],
-    legendContainer: document.querySelector('[data-legend="system-network"]'),
-    padLeft,
-  });
+  grid.renderAll(data);
 }
 
 function systemRender(state = appStateGet()) {
@@ -94,6 +92,11 @@ function systemRender(state = appStateGet()) {
 }
 
 function systemInit() {
+  const editBtn = document.querySelector('[data-action="toggle-edit"]');
+  editBtn?.addEventListener("click", () => {
+    grid.setEditing(editBtn.classList.contains(ACTIVE_CLASS));
+  });
+
   systemRender();
   appStateSubscribe(systemRender);
 }

@@ -63,7 +63,7 @@ function headerRender(state = appStateGet()) {
 
   const editBtn = document.querySelector('[data-action="toggle-edit"]');
   const addBtn = document.querySelector('[data-action="open-picker"]');
-  if (editBtn) editBtn.classList.toggle(HIDDEN_CLASS, state.page !== PAGE_OVERVIEW);
+  if (editBtn) editBtn.classList.remove(HIDDEN_CLASS);
   if (addBtn) addBtn.classList.toggle(HIDDEN_CLASS, state.page !== PAGE_OVERVIEW || !editBtn?.classList.contains(ACTIVE_CLASS));
 
   let activeRangeBtn = null;
@@ -89,7 +89,7 @@ function headerInit() {
     btn.addEventListener("click", () => {
       const page = btn.dataset.page;
       if (!VALID_PAGES.has(page)) return;
-      const nextUrl = page === PAGE_OVERVIEW ? ROUTE_DASHBOARD : `${ROUTE_DASHBOARD}/${page}`;
+      const nextUrl = `${ROUTE_DASHBOARD}/${page}`;
       window.history.replaceState(null, "", nextUrl);
       const scrollEl = document.querySelector('[data-section="scroll"]');
       if (scrollEl) scrollEl.scrollTop = 0;
@@ -127,6 +127,12 @@ function headerInit() {
     "wheel",
     (e) => {
       if (Math.abs(e.deltaY) < 4) return;
+      const hbar = e.target.closest(".dash-hbar");
+      if (hbar && hbar.scrollHeight > hbar.clientHeight + 2) {
+        const atTop = hbar.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = hbar.scrollTop + hbar.clientHeight >= hbar.scrollHeight - 2 && e.deltaY > 0;
+        if (!atTop && !atBottom) return;
+      }
       const firstRow = scrollEl.querySelector("section:not(.is-hidden) .dash-row");
       if (!firstRow) return;
       e.preventDefault();
