@@ -59,7 +59,7 @@ flowchart LR
 
 ### Engineering Highlights
 
-- **1:1 Unbundled ES Module Build Pipeline (`.pmgr/build.js`):** Bundles third-party dependencies (`crypto-js`, `jsqr`, `@fortawesome/fontawesome-free`) via `esbuild` into `/dependencies` while mirroring application source files 1:1 with `@/` alias resolution—keeping production extension code human-readable, auditable, and strictly compliant with Manifest V3 Content Security Policy (`script-src 'self'`).
+- **1:1 Unbundled ES Module Build Pipeline (`project/.pmgr/build.js`):** Bundles third-party dependencies (`crypto-js`, `jsqr`, `@fortawesome/fontawesome-free`) via `esbuild` into `/dependencies` while mirroring application source files 1:1 with `@/` alias resolution—keeping production extension code human-readable, auditable, and strictly compliant with Manifest V3 Content Security Policy (`script-src 'self'`).
 - **Shadow DOM Style Isolation:** The in-page QR scanner mounts inside a closed Shadow DOM root (`attachShadow({ mode: "closed" })`) so host webpage CSS rules cannot bleed into or disrupt the selection overlay.
 - **Atomic Service Layer:** Every service operation (`account`, `crypto`, `otp`, `remote`, `scan`, `shell`, `vault`) is decomposed into single-purpose modules organized by domain and action verb.
 
@@ -109,12 +109,11 @@ Without this setting, users connecting through the same proxy share that proxy's
 Authenticator For Pc/
 ├── .gitignore                                              # Ignored build artifacts, virtualenvs, and local databases
 ├── README.md                                               # Project documentation and architectural reference
-├── .pmgr/                                                  # Build and bundling toolchain (Bun / Vite / esbuild)
-│   ├── build.js                                            # 1:1 ESM mirror builder and third-party dependency bundler
-│   ├── bun.lock                                            # Deterministic Bun dependency lockfile
-│   ├── package.json                                        # Frontend scripts and package dependencies
-│   └── vite.config.js                                      # Vite dev server and Chrome Extension (CRX) configuration
 └── project/                                                # Core application workspace
+    ├── .pmgr/                                              # Build and bundling toolchain (Bun / Vite / esbuild)
+    │   ├── build.js                                        # 1:1 ESM mirror builder and third-party dependency bundler
+    │   ├── bun.lock                                        # Deterministic Bun dependency lockfile
+    │   └── package.json                                    # Frontend scripts and package dependencies
     ├── backend/                                            # Python Flask synchronization REST API
     │   ├── config.py                                       # Environment variable loader (DB path, rate limit settings)
     │   ├── main.py                                         # Flask application factory and blueprint registration

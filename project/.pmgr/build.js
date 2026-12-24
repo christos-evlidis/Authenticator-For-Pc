@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 
 const pmgrDir = path.dirname(fileURLToPath(import.meta.url));
-const srcDir = path.resolve(pmgrDir, "../project/src");
+const srcDir = path.resolve(pmgrDir, "../src");
 const distDir = path.resolve(pmgrDir, "dist");
 const depDir = path.resolve(distDir, "dependencies");
 const nodeModulesDir = path.resolve(pmgrDir, "node_modules");

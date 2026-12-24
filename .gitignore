@@ -1,5 +1,5 @@
-.pmgr/node_modules/
-.pmgr/dist/
+project/.pmgr/node_modules/
+project/.pmgr/dist/
 __pycache__/
 .venv/
 venv/
@@ -15,5 +15,5 @@ venv/
 *.sqlite3-shm
 MIGRATION_CLEANUP.txt
 AUDIT.md
-.pmgr/*.zip
+project/.pmgr/*.zip
 .nix
